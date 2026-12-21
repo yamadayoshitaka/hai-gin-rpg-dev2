@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [dev2-integrated]
+  schedule:
+    - cron: '*/10 * * * *'
 permissions:
   contents: read
   pages: write
@@ -25,16 +27,29 @@ jobs:
           ref: dev2
           sparse-checkout: dev2
           persist-credentials: false
-      - name: Verify source
+      - name: Verify source and compare published tree
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           test -s dev2/index.html
           test -s dev2/manifest.json
           test -s dev2/objects/generated/TABLE_001/candidate.glb
-          git rev-parse HEAD
+          revision=$(git rev-parse HEAD:dev2)
+          printf '%s\n' "$revision" > dev2/source-revision.txt
+          old=$(curl -fsSL --max-time 20 https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt || true)
+          if [ "$EVENT" = schedule ] && [ "$old" = "$revision" ]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
           du -sh dev2
       - uses: actions/configure-pages@v5
+        if: steps.check.outputs.changed == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.changed == 'true'
         with:
           path: dev2
       - uses: actions/deploy-pages@v4
+        if: steps.check.outputs.changed == 'true'
         id: deploy
