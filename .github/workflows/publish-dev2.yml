@@ -35,6 +35,7 @@ jobs:
           test -s dev2/index.html
           test -s dev2/manifest.json
           test -s dev2/objects/generated/TABLE_001/candidate.glb
+          test -s dev2/objects/generated/TABLE_001/structure/structure.json
           revision=$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
           old=$(curl -fsSL --max-time 20 https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt || true)
