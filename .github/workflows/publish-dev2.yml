@@ -1,0 +1,40 @@
+name: Publish DEV2
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [dev2-integrated]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: dev2-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: yamadayoshitaka/hai-gin-rpg
+          ref: dev2
+          sparse-checkout: dev2
+          persist-credentials: false
+      - name: Verify source
+        run: |
+          test -s dev2/index.html
+          test -s dev2/manifest.json
+          test -s dev2/objects/generated/TABLE_001/candidate.glb
+          git rev-parse HEAD
+          du -sh dev2
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dev2
+      - uses: actions/deploy-pages@v4
+        id: deploy
