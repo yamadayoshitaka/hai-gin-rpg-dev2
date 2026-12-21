@@ -62,3 +62,5 @@ jobs:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
 # Publish integrated furniture ASSY revision 9350e22b.
+
+# Publish verified DEV2 integration run 50835820655 (real TABLE_001 candidate).
