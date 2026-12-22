@@ -196,3 +196,5 @@ jobs:
 # Publish verified DEV2 analog joystick bundle (source blob 95dc81f018ea7fde8070d651172312d2089eeab5), integrated run 51079307429.
 
 # Force DEV2 Pages publication verification for swordsman visibility and bottom-left joystick fix (source scene.mjs 9bc665a5; bundled by run 51085970165).
+
+# Redeploy after verified DEV2 integration run 51088491631: mobile joystick CSS fix 54c5410d.
