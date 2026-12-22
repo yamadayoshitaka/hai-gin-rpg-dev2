@@ -217,3 +217,5 @@ jobs:
 # Re-publish DEV2 map viewer r7 after successful integration 51096290042; verify served HTML and bundle bytes.
 
 # Re-publish DEV2 r13 after confirmed dev2 integration 51102113214 and bundled source; validate served viewer and bundle.
+
+# Re-publish DEV2 world menu route fix: world -> objects/map-studio/hierarchy.html; verify public navigation.
