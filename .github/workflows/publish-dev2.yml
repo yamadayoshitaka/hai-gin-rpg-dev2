@@ -215,3 +215,5 @@ jobs:
 # Publish DEV2 integrated joystick cardinal direction, speed, weather and candidate-person viewer after integration run 51094407572; verify served viewer and bundle against dev2.
 
 # Re-publish DEV2 map viewer r7 after successful integration 51096290042; verify served HTML and bundle bytes.
+
+# Re-publish DEV2 r13 after confirmed dev2 integration 51102113214 and bundled source; validate served viewer and bundle.
