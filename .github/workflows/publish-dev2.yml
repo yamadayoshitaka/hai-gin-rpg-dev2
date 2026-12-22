@@ -198,3 +198,5 @@ jobs:
 # Force DEV2 Pages publication verification for swordsman visibility and bottom-left joystick fix (source scene.mjs 9bc665a5; bundled by run 51085970165).
 
 # Redeploy after verified DEV2 integration run 51088491631: mobile joystick CSS fix 54c5410d.
+
+# Publish DEV2 integrated joystick cardinal direction, speed, weather and candidate-person viewer after integration run 51094407572; verify served viewer and bundle against dev2.
