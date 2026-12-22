@@ -194,3 +194,5 @@ jobs:
 # Publish REG04-compatible DEV2 revision 65e5a45bea83b767dbcc218479b793a21ffd22e2 after full engine and independent action/registration tests succeeded (51028655351); integrated f16622483d1e75e8db0e3f97e206e9314ce9e333.
 
 # Publish verified DEV2 analog joystick bundle (source blob 95dc81f018ea7fde8070d651172312d2089eeab5), integrated run 51079307429.
+
+# Force DEV2 Pages publication verification for swordsman visibility and bottom-left joystick fix (source scene.mjs 9bc665a5; bundled by run 51085970165).
