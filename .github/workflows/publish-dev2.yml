@@ -156,8 +156,19 @@ jobs:
           mapfile -t runtime < /tmp/dev2-engine-files
           mapfile -t active < /tmp/dev2-active-files
           mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
-          grep -q '操作修正版 r7' dev2/objects/map-studio/viewer.html
-          grep -q 'joystick-cardinal-speed-20261223-r4' dev2/objects/map-studio/scene.bundle.js
+          # Verify viewer and bundle agree on their current build ID; never pin an obsolete release.
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          viewer=Path('dev2/objects/map-studio/viewer.html').read_text()
+          bundle=Path('dev2/objects/map-studio/scene.bundle.js').read_text()
+          match=re.search(r"scene\.bundle\.js\?v=([A-Za-z0-9_-]+)",viewer)
+          assert match, 'viewer must specify cache-busted scene bundle version'
+          version=match.group(1)
+          assert version in bundle, f'viewer/bundle mismatch: {version}'
+          assert '自然勾配修正版 r9' in viewer, 'expected current terrain viewer r9'
+          print('Verified map viewer/bundle version:',version)
+          PY
           files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
           for attempt in $(seq 1 12); do
             ok=1
