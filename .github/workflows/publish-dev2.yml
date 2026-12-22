@@ -156,7 +156,7 @@ jobs:
           mapfile -t runtime < /tmp/dev2-engine-files
           mapfile -t active < /tmp/dev2-active-files
           mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
-          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
+          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
           for attempt in $(seq 1 12); do
             ok=1
             for file in "${files[@]}"; do
@@ -192,3 +192,5 @@ jobs:
 # Publish registry-led room ASSY and new standalone person after successful run 51027563927, integrated 08d4bad57045b1d5e7b9672fb835f0f19b3a323d.
 
 # Publish REG04-compatible DEV2 revision 65e5a45bea83b767dbcc218479b793a21ffd22e2 after full engine and independent action/registration tests succeeded (51028655351); integrated f16622483d1e75e8db0e3f97e206e9314ce9e333.
+
+# Publish verified DEV2 analog joystick bundle (source blob 95dc81f018ea7fde8070d651172312d2089eeab5), integrated run 51079307429.
