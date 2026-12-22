@@ -38,6 +38,25 @@ jobs:
           test -s dev2/objects/generated/TABLE_001/structure/structure.json
           test -s dev2/objects/generated/CHANDELIER_002/candidate.glb
           python3 -c 'import json; d=json.load(open("dev2/objects/registry.json")); assert any(x["id"]=="CHANDELIER_002" and x.get("candidateRevision") for x in d["items"])'
+          test -s dev2/objects/unified/index.html
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root=Path('dev2/objects')
+          candidates=list((root/'unified/examples').glob('*/candidate.json'))
+          assert len(candidates)==4
+          for p in candidates:
+              q=json.loads(p.read_text())
+              assert q['approvalRequired'] and not q['publicationAllowed']
+              assert hashlib.sha256((p.parent/'candidate.glb').read_bytes()).hexdigest()==q['glbSha256']
+          transfer=json.loads((root/'asset-transfer.json').read_text())
+          refs=[x for x in transfer['files'] if x['assetId'] in ('CHAIR_001','TABLE_001','CHANDELIER_002') and x['role']=='reference-primary']
+          assert {x['assetId'] for x in refs}=={'CHAIR_001','TABLE_001','CHANDELIER_002'}
+          for x in refs:
+              p=root/x['path']; b=p.read_bytes()
+              assert len(b)==x['sizeBytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],p
+          Path('/tmp/dev2-reference-files').write_text('\n'.join('objects/'+x['path'] for x in refs)+'\n')
+          PY
           revision=$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
           old=$(curl -fsSL --max-time 20 https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt || true)
@@ -69,14 +88,17 @@ jobs:
         run: |
           set -euo pipefail
           base=https://yamadayoshitaka.github.io/hai-gin-rpg-dev2
+          mapfile -t refs < /tmp/dev2-reference-files
+          mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' \) | sort)
+          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}")
           for attempt in $(seq 1 12); do
             ok=1
-            for file in source-revision.txt objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/CHANDELIER_002/candidate.glb; do
+            for file in "${files[@]}"; do
               if curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$base/$file?verify=$GITHUB_RUN_ID-$attempt" -o /tmp/dev2-served; then
                 if ! cmp -s "dev2/$file" /tmp/dev2-served; then echo "Mismatch: $file"; sha256sum "dev2/$file" /tmp/dev2-served; ok=0; fi
               else ok=0; fi
             done
-            if [ "$ok" = 1 ]; then echo "All served files match"; exit 0; fi
+            if [ "$ok" = 1 ]; then echo "All ${#files[@]} served files match"; exit 0; fi
             sleep 15
           done
           exit 1
