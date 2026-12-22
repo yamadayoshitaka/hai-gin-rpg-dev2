@@ -32,6 +32,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
+          set -euo pipefail
           test -s dev2/index.html
           test -s dev2/manifest.json
           test -s dev2/objects/generated/TABLE_001/candidate.glb
@@ -44,19 +45,31 @@ jobs:
           from pathlib import Path
           root=Path('dev2/objects')
           candidates=list((root/'unified/examples').glob('*/candidate.json'))
-          assert len(candidates)==4
+          expected={'DEMO_OBJECT','DEMO_BUILDING','DEMO_MAP_TILE','DEMO_PERSON','BUILDING_CANDIDATE_001','MAP_TILE_CANDIDATE_001','PERSON_CANDIDATE_001'}
+          assert {p.parent.name for p in candidates}==expected
           assert all((p.parent/'preview.jpg').stat().st_size>0 for p in candidates)
           for p in candidates:
               q=json.loads(p.read_text())
               assert q['approvalRequired'] and not q['publicationAllowed']
               assert hashlib.sha256((p.parent/'candidate.glb').read_bytes()).hexdigest()==q['glbSha256']
           transfer=json.loads((root/'asset-transfer.json').read_text())
-          refs=[x for x in transfer['files'] if x['assetId'] in ('CHAIR_001','TABLE_001','CHANDELIER_002') and x['role']=='reference-primary']
-          assert {x['assetId'] for x in refs}=={'CHAIR_001','TABLE_001','CHANDELIER_002'}
+          refs=[x for x in transfer['files'] if x['role']=='reference-primary']
+          required={'CHAIR_001','TABLE_001','CHANDELIER_001','CHANDELIER_002','BUILDING_REF_001','MAP_TILE_REF_001','PERSON_REF_001'}
+          assert required.issubset({x['assetId'] for x in refs})
+          by_id={x['assetId']:x for x in refs}
+          for path in candidates:
+              q=json.loads(path.read_text())
+              if 'reference' in q:
+                  ref=q['reference']; assert ref['sha256']==by_id[ref['assetId']]['sha256']
+          checkpoint=json.loads((root/'unified/RESUME.json').read_text())
+          assert checkpoint['stageEvidence']['reference-intake']['verifiedReferenceCount']>=7
           for x in refs:
               p=root/x['path']; b=p.read_bytes()
               assert len(b)==x['sizeBytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],p
-          Path('/tmp/dev2-reference-files').write_text('\n'.join('objects/'+x['path'] for x in refs)+'\n')
+          original=root/'unified/reference-inputs/three-domain-sheet.png'
+          report=json.loads((root/'unified/reference-inputs/intake-report.json').read_text())
+          assert hashlib.sha256(original.read_bytes()).hexdigest()==report['sourceSha256']
+          Path('/tmp/dev2-reference-files').write_text('\n'.join(['objects/'+x['path'] for x in refs]+['objects/unified/reference-inputs/three-domain-sheet.png'])+'\n')
           PY
           revision=$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
@@ -113,3 +126,5 @@ jobs:
 # Publish integrated CHANDELIER_002 from run 50965014835
 
 # Publish registry cache fix integration 50965629345
+
+# Publish verified DEV2 integrated reference candidates, integration run 50990062238.
