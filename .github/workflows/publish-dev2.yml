@@ -190,3 +190,5 @@ jobs:
 # Publish engine revision 3cbad88a55e9a774fad4632692dc8f4ca095ec0f after verified and integrated run 51016147372; integrated 94c76806c096b658e1979f81cc0e24cf5e1d7cdb.
 
 # Publish registry-led room ASSY and new standalone person after successful run 51027563927, integrated 08d4bad57045b1d5e7b9672fb835f0f19b3a323d.
+
+# Publish REG04-compatible DEV2 revision 65e5a45bea83b767dbcc218479b793a21ffd22e2 after full engine and independent action/registration tests succeeded (51028655351); integrated f16622483d1e75e8db0e3f97e206e9314ce9e333.
