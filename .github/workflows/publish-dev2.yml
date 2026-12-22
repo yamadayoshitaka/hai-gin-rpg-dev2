@@ -96,6 +96,31 @@ jobs:
           assert hashlib.sha256(original.read_bytes()).hexdigest()==report['sourceSha256']
           Path('/tmp/dev2-reference-files').write_text('\n'.join(['objects/'+x['path'] for x in refs]+['objects/unified/reference-inputs/three-domain-sheet.png'])+'\n')
           PY
+          # Archive-only rejected demos are not deployed, while source history is retained.
+          rm -rf dev2/objects/unified/examples/BUILDING_CANDIDATE_001 dev2/objects/unified/examples/DEMO_BUILDING dev2/objects/unified/examples/PERSON_CANDIDATE_001 dev2/objects/unified/examples/DEMO_PERSON dev2/objects/unified/engine/candidates/PERSON_RIGGED_HULL_001 dev2/objects/unified/engine/legacy-character
+          rm -f dev2/objects/unified/engine/canonical-skeleton.json dev2/objects/unified/engine/person-hull-request.json dev2/objects/unified/engine/rig_hull.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('dev2/objects')
+          registry=json.loads((root/'registry.json').read_text())
+          files=set()
+          for x in registry['items']:
+              if not x.get('viewerEnabled'): continue
+              for field in ('candidateModel','candidateMetadata','partDefinition'):
+                  if x.get(field):
+                      p=root/x[field]; assert p.is_file(),p
+                      files.add('objects/'+x[field])
+              model=root/x['candidateModel']
+              for name in ('preview.jpg','face-preview.jpg'):
+                  p=model.parent/name
+                  if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
+          for p in (root/'textures/room-r2').rglob('*'):
+              if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
+          files.add('objects/unified/reference-inputs/room-furniture-r2.png')
+          files.add('objects/unified/person-engine/combat-actions.json')
+          Path('/tmp/dev2-active-files').write_text('\n'.join(sorted(files))+'\n')
+          PY
           revision=$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
           old=$(curl -fsSL --max-time 20 https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt || true)
@@ -129,8 +154,9 @@ jobs:
           base=https://yamadayoshitaka.github.io/hai-gin-rpg-dev2
           mapfile -t refs < /tmp/dev2-reference-files
           mapfile -t runtime < /tmp/dev2-engine-files
+          mapfile -t active < /tmp/dev2-active-files
           mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
-          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}")
+          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
           for attempt in $(seq 1 12); do
             ok=1
             for file in "${files[@]}"; do
@@ -138,7 +164,13 @@ jobs:
                 if ! cmp -s "dev2/$file" /tmp/dev2-served; then echo "Mismatch: $file"; sha256sum "dev2/$file" /tmp/dev2-served; ok=0; fi
               else ok=0; fi
             done
-            if [ "$ok" = 1 ]; then echo "All ${#files[@]} served files match"; exit 0; fi
+            if [ "$ok" = 1 ]; then
+              for retired in objects/unified/examples/BUILDING_CANDIDATE_001/candidate.glb objects/unified/examples/PERSON_CANDIDATE_001/candidate.glb objects/unified/engine/candidates/PERSON_RIGGED_HULL_001/candidate.glb; do
+                code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 30 "$base/$retired?retired=$GITHUB_RUN_ID-$attempt")
+                if [ "$code" != 404 ] && [ "$code" != 410 ]; then echo "Retired still served: $retired $code"; ok=0; fi
+              done
+              if [ "$ok" = 1 ]; then echo "All ${#files[@]} served files match; rejected models removed"; exit 0; fi
+            fi
             sleep 15
           done
           exit 1
@@ -156,3 +188,5 @@ jobs:
 # Publish verified DEV2 integrated reference candidates, integration run 50990062238.
 
 # Publish engine revision 3cbad88a55e9a774fad4632692dc8f4ca095ec0f after verified and integrated run 51016147372; integrated 94c76806c096b658e1979f81cc0e24cf5e1d7cdb.
+
+# Publish registry-led room ASSY and new standalone person after successful run 51027563927, integrated 08d4bad57045b1d5e7b9672fb835f0f19b3a323d.
