@@ -40,6 +40,31 @@ jobs:
           test -s dev2/objects/generated/CHANDELIER_002/candidate.glb
           python3 -c 'import json; d=json.load(open("dev2/objects/registry.json")); assert any(x["id"]=="CHANDELIER_002" and x.get("candidateRevision") for x in d["items"])'
           test -s dev2/objects/unified/index.html
+          test -s dev2/objects/unified/engine/viewer.bundle.js
+          python3 dev2/objects/unified/engine/verify_artifacts.py
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          engine=Path('dev2/objects/unified/engine')
+          plan=json.loads((engine/'FULL-PLAN.json').read_text())
+          assert len(plan['tasks'])==146
+          audio=Path('dev2/audio')
+          registry=json.loads((audio/'assets/audio-assets.json').read_text())
+          code=(engine/'audio-router.mjs').read_text()
+          ids=re.findall(r"'(kenney_[^']+)'",code.split('export const ASSET_IDS=')[1].split(';')[0])
+          assert len(ids)==12 and len(set(ids))==12
+          files=[]
+          for id in ids:
+              a=registry[id]
+              assert a['licenseVerified'] and a['redistributionAllowed'] and a['commercialUse']
+              rel=Path(a['url'])
+              assert not rel.is_absolute() and '..' not in rel.parts
+              p=audio/rel
+              assert p.stat().st_size>0
+              files.append('audio/'+rel.as_posix())
+          files+=['audio/assets/audio-assets.json','objects/unified/engine/viewer.bundle.js','objects/actions.html']
+          Path('/tmp/dev2-engine-files').write_text('\n'.join(files)+'\n')
+          PY
           python3 - <<'PY'
           import json, hashlib
           from pathlib import Path
@@ -103,8 +128,9 @@ jobs:
           set -euo pipefail
           base=https://yamadayoshitaka.github.io/hai-gin-rpg-dev2
           mapfile -t refs < /tmp/dev2-reference-files
+          mapfile -t runtime < /tmp/dev2-engine-files
           mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
-          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}")
+          files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}")
           for attempt in $(seq 1 12); do
             ok=1
             for file in "${files[@]}"; do
@@ -128,3 +154,5 @@ jobs:
 # Publish registry cache fix integration 50965629345
 
 # Publish verified DEV2 integrated reference candidates, integration run 50990062238.
+
+# Publish engine revision 3cbad88a55e9a774fad4632692dc8f4ca095ec0f after verified and integrated run 51016147372; integrated 94c76806c096b658e1979f81cc0e24cf5e1d7cdb.
