@@ -45,6 +45,7 @@ jobs:
           root=Path('dev2/objects')
           candidates=list((root/'unified/examples').glob('*/candidate.json'))
           assert len(candidates)==4
+          assert all((p.parent/'preview.jpg').stat().st_size>0 for p in candidates)
           for p in candidates:
               q=json.loads(p.read_text())
               assert q['approvalRequired'] and not q['publicationAllowed']
@@ -89,7 +90,7 @@ jobs:
           set -euo pipefail
           base=https://yamadayoshitaka.github.io/hai-gin-rpg-dev2
           mapfile -t refs < /tmp/dev2-reference-files
-          mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' \) | sort)
+          mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
           files=(source-revision.txt index.html manifest.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}")
           for attempt in $(seq 1 12); do
             ok=1
