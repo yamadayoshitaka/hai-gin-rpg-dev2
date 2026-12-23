@@ -6,7 +6,7 @@ on:
   repository_dispatch:
     types: [dev2-integrated]
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
 permissions:
   contents: read
   pages: write
@@ -34,6 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           test -s dev2/index.html
+          test -s dev2/objects/map-studio/index.html
+          test -s dev2/objects/map-studio/viewer.html
+          grep -q 'dev2-map-draft-wide-v2' dev2/objects/map-studio/index.html
+          grep -q 'DEV2 r21' dev2/objects/map-studio/viewer.html
           test -s dev2/manifest.json
           test -s dev2/objects/generated/TABLE_001/candidate.glb
           test -s dev2/objects/generated/TABLE_001/structure/structure.json
@@ -123,7 +127,7 @@ jobs:
           PY
           revision=$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
-          old=$(curl -fsSL --max-time 20 https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt || true)
+          old=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt?revision-check=$GITHUB_RUN_ID" || true)
           if [ "$EVENT" = schedule ] && [ "$old" = "$revision" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
           else
