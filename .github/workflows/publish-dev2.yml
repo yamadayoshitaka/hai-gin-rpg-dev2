@@ -40,10 +40,24 @@ jobs:
           grep -q 'id="build-label"' dev2/objects/map-studio/viewer.html
           if grep -q 'id="demo-map"' dev2/objects/map-studio/viewer.html; then echo 'Obsolete standalone demo button found'; exit 1; fi
           test -s dev2/manifest.json
-          test -s dev2/objects/generated/TABLE_001/candidate.glb
-          test -s dev2/objects/generated/TABLE_001/structure/structure.json
-          test -s dev2/objects/generated/CHANDELIER_002/candidate.glb
-          python3 -c 'import json; d=json.load(open("dev2/objects/registry.json")); assert any(x["id"]=="CHANDELIER_002" and x.get("candidateRevision") for x in d["items"])'
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('dev2/objects')
+          data=json.loads((root/'registry.json').read_text())
+          items=data['items']
+          assert len(items)==len({x['id'] for x in items}), 'duplicate object IDs'
+          assert items, 'empty object registry'
+          for item in items:
+              if item.get('categoryId')=='map_tile':
+                  assert item.get('approved') is True, item['id']
+                  for field in ('surface','texture'):
+                      path=item.get(field,{}).get('repoPath','')
+                      assert path.startswith('dev2-modules/objects/'), (item['id'],path)
+                      local=root/path.removeprefix('dev2-modules/objects/')
+                      assert local.is_file() and local.stat().st_size>0, local
+          print('Verified',len(items),'registered objects')
+          PY
           test -s dev2/objects/unified/index.html
           test -s dev2/objects/unified/engine/viewer.bundle.js
           python3 dev2/objects/unified/engine/verify_artifacts.py
