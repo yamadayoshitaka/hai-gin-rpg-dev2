@@ -195,23 +195,69 @@ jobs:
           print('Verified map viewer/bundle version:',version)
           PY
           files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
-          for attempt in $(seq 1 12); do
-            ok=1
-            for file in "${files[@]}"; do
-              if curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$base/$file?verify=$GITHUB_RUN_ID-$attempt" -o /tmp/dev2-served; then
-                if ! cmp -s "dev2/$file" /tmp/dev2-served; then echo "Mismatch: $file"; sha256sum "dev2/$file" /tmp/dev2-served; ok=0; fi
-              else ok=0; fi
-            done
-            if [ "$ok" = 1 ]; then
-              for retired in objects/unified/examples/BUILDING_CANDIDATE_001/candidate.glb objects/unified/examples/PERSON_CANDIDATE_001/candidate.glb objects/unified/engine/candidates/PERSON_RIGGED_HULL_001/candidate.glb; do
-                code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 30 "$base/$retired?retired=$GITHUB_RUN_ID-$attempt")
-                if [ "$code" != 404 ] && [ "$code" != 410 ]; then echo "Retired still served: $retired $code"; ok=0; fi
-              done
-              if [ "$ok" = 1 ]; then echo "All ${#files[@]} served files match; rejected models removed"; exit 0; fi
-            fi
-            sleep 15
-          done
-          exit 1
+          printf '%s\n' "${files[@]}" > /tmp/dev2-verify-files
+          python3 - <<'PY'
+          import concurrent.futures
+          import hashlib
+          import os
+          from pathlib import Path
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = 'https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
+          run_id = os.environ['GITHUB_RUN_ID']
+          files = list(dict.fromkeys(Path('/tmp/dev2-verify-files').read_text().splitlines()))
+          retired = [
+              'objects/unified/examples/BUILDING_CANDIDATE_001/candidate.glb',
+              'objects/unified/examples/PERSON_CANDIDATE_001/candidate.glb',
+              'objects/unified/engine/candidates/PERSON_RIGGED_HULL_001/candidate.glb',
+          ]
+          def check(file, attempt):
+              local = Path('dev2') / file
+              if not local.is_file():
+                  return f'Missing local: {file}'
+              url = base + file + f'?verify={run_id}-{attempt}'
+              try:
+                  request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache'})
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      remote_hash = hashlib.sha256(response.read()).digest()
+                  if remote_hash != hashlib.sha256(local.read_bytes()).digest():
+                      return f'Mismatch: {file}'
+              except Exception as error:
+                  return f'Fetch failed: {file}: {error}'
+              return None
+          def check_retired(file, attempt):
+              url = base + file + f'?retired={run_id}-{attempt}'
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as response:
+                      status = response.status
+              except urllib.error.HTTPError as error:
+                  status = error.code
+              except Exception as error:
+                  return f'Retired check failed: {file}: {error}'
+              return None if status in (404, 410) else f'Retired still served: {file}: {status}'
+          pending = files
+          for attempt in range(1, 13):
+              with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+                  results = list(pool.map(lambda file: (file, check(file, attempt)), pending))
+              pending = [file for file, error in results if error]
+              for file, error in results:
+                  if error:
+                      print(error, flush=True)
+              if not pending:
+                  with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                      errors = list(pool.map(lambda file: check_retired(file, attempt), retired))
+                  if not any(errors):
+                      print(f'All {len(files)} served files match; rejected models removed')
+                      break
+                  for error in errors:
+                      if error: print(error, flush=True)
+              print(f'Verification attempt {attempt}/12: {len(pending)} file(s) still unmatched', flush=True)
+              if attempt < 12: time.sleep(15)
+          else:
+              raise SystemExit('Published file verification failed after 12 attempts')
+          PY
 
 # Publish integrated furniture ASSY revision 9350e22b.
 
