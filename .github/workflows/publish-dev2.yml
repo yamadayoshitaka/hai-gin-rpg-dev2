@@ -130,10 +130,16 @@ jobs:
                   if x.get(field):
                       p=root/x[field]; assert p.is_file(),p
                       files.add('objects/'+x[field])
-              model=root/x['candidateModel']
-              for name in ('preview.jpg','face-preview.jpg'):
-                  p=model.parent/name
-                  if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
+              if x.get('candidateModel'):
+                  model=root/x['candidateModel']
+                  for name in ('preview.jpg','face-preview.jpg'):
+                      p=model.parent/name
+                      if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
+              if x.get('categoryId')=='map_tile':
+                  for field in ('surface','texture'):
+                      asset=x.get(field,{}).get('repoPath','')
+                      if asset.startswith('dev2-modules/objects/'):
+                          files.add('objects/'+asset.removeprefix('dev2-modules/objects/'))
           for p in (root/'textures/room-r2').rglob('*'):
               if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
           files.add('objects/unified/reference-inputs/room-furniture-r2.png')
