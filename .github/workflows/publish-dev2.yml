@@ -6,7 +6,7 @@ on:
   repository_dispatch:
     types: [dev2-integrated]
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/10 * * * *'
 permissions:
   contents: read
   pages: write
