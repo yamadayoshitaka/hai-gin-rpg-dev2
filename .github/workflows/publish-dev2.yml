@@ -50,6 +50,14 @@ jobs:
           assert items, 'empty object registry'
           for item in items:
               if item.get('categoryId')=='map_tile':
+                  if item.get('status')=='candidate':
+                      import hashlib
+                      assert item.get('approved') is False and item.get('active') is False and item.get('viewerEnabled') is True, item['id']
+                      for field in ('candidateModel','candidateMetadata'):
+                          local=(root/item[field]).resolve()
+                          assert local.is_relative_to(root.resolve()) and local.is_file() and local.stat().st_size>0, item['id']
+                      assert hashlib.sha256((root/item['candidateModel']).read_bytes()).hexdigest()==item['candidateRevision'], item['id']
+                      continue
                   assert item.get('approved') is True, item['id']
                   for field in ('surface','texture'):
                       path=item.get(field,{}).get('repoPath','')
