@@ -59,11 +59,26 @@ jobs:
                       assert hashlib.sha256((root/item['candidateModel']).read_bytes()).hexdigest()==item['candidateRevision'], item['id']
                       continue
                   assert item.get('approved') is True, item['id']
+                  if item.get('assetType')=='vegetation':
+                      import hashlib
+                      assert item.get('active') is True and item.get('status')=='approved', item['id']
+                      for level in ('near','mid','far'):
+                          lod=item['lodModels'][level]
+                          path=lod['repoPath']
+                          assert path.startswith('dev2-modules/objects/'), path
+                          local=(root/path.removeprefix('dev2-modules/objects/')).resolve()
+                          assert local.is_relative_to(root.resolve()) and local.is_file(), local
+                          assert hashlib.sha256(local.read_bytes()).hexdigest()==lod['sha256'], local
+                      continue
                   for field in ('surface','texture'):
                       path=item.get(field,{}).get('repoPath','')
                       assert path.startswith('dev2-modules/objects/'), (item['id'],path)
                       local=root/path.removeprefix('dev2-modules/objects/')
                       assert local.is_file() and local.stat().st_size>0, local
+          hierarchy=json.loads((root/'map-studio/world-hierarchy.json').read_text())
+          continent=next(n for n in hierarchy['nodes'] if n['id']=='erindor')
+          layout=root/'map-studio'/continent['continentGrid']['loadedSector']['layoutPath']
+          assert layout.is_file(), layout
           print('Verified',len(items),'registered objects')
           PY
           test -s dev2/objects/unified/index.html
@@ -202,7 +217,7 @@ jobs:
           assert re.search(r'<small id="build-label">[^<]+</small>',viewer), 'missing viewer build label'
           print('Verified map viewer/bundle version:',version)
           PY
-          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
+          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/map-studio/world-hierarchy.json objects/map-studio/erindor-sector-0-0.json objects/index.html objects/registry.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
           printf '%s\n' "${files[@]}" > /tmp/dev2-verify-files
           python3 - <<'PY'
           import concurrent.futures
