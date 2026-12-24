@@ -113,7 +113,10 @@ jobs:
           root=Path('dev2/objects')
           candidates=list((root/'unified/examples').glob('*/candidate.json'))
           expected={'DEMO_OBJECT','DEMO_BUILDING','DEMO_MAP_TILE','DEMO_PERSON','BUILDING_CANDIDATE_001','MAP_TILE_CANDIDATE_001','PERSON_CANDIDATE_001'}
-          assert {p.parent.name for p in candidates}==expected
+          actual={p.parent.name for p in candidates}
+          if actual!=expected:
+              print('DEV2 example candidate mismatch: missing=',sorted(expected-actual),'unexpected=',sorted(actual-expected),flush=True)
+          assert actual==expected
           assert all((p.parent/'preview.jpg').stat().st_size>0 for p in candidates)
           for p in candidates:
               q=json.loads(p.read_text())
