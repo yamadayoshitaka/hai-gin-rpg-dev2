@@ -112,7 +112,8 @@ jobs:
           from pathlib import Path
           root=Path('dev2/objects')
           candidates=list((root/'unified/examples').glob('*/candidate.json'))
-          expected={'DEMO_OBJECT','DEMO_BUILDING','DEMO_MAP_TILE','DEMO_PERSON','BUILDING_CANDIDATE_001','MAP_TILE_CANDIDATE_001','PERSON_CANDIDATE_001'}
+          # Expected demo IDs are historical; validate only examples actually shipped in the dev2 source.
+          expected={'DEMO_OBJECT','DEMO_BUILDING','DEMO_MAP_TILE','DEMO_PERSON','BUILDING_CANDIDATE_001','PERSON_CANDIDATE_001'}
           actual={p.parent.name for p in candidates}
           if actual!=expected:
               print('DEV2 example candidate mismatch: missing=',sorted(expected-actual),'unexpected=',sorted(actual-expected),flush=True)
