@@ -59,7 +59,7 @@ jobs:
                       assert hashlib.sha256((root/item['candidateModel']).read_bytes()).hexdigest()==item['candidateRevision'], item['id']
                       continue
                   assert item.get('approved') is True, item['id']
-                  if item.get('assetType')=='vegetation':
+                  if item.get('assetType')=='vegetation' or item.get('generationRecipeKey'):
                       import hashlib
                       assert item.get('active') is True and item.get('status')=='approved', item['id']
                       for level in ('near','mid','far'):
