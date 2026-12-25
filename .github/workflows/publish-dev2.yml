@@ -85,7 +85,12 @@ jobs:
                       assert local.is_file() and local.stat().st_size>0, local
           hierarchy=json.loads((root/'map-studio/world-hierarchy.json').read_text())
           continent=next(n for n in hierarchy['nodes'] if n['id']=='erindor')
-          layout=root/'map-studio'/continent['continentGrid']['loadedSector']['layoutPath']
+          layout_rel = continent.get('layoutPath')
+          if not layout_rel and isinstance(continent.get('continentGrid'), dict):
+              layout_rel = continent['continentGrid'].get('loadedSector', {}).get('layoutPath')
+          assert isinstance(layout_rel, str) and layout_rel, 'missing Erindor layout path'
+          layout=(root/'map-studio'/layout_rel).resolve()
+          assert layout.is_relative_to((root/'map-studio').resolve()), 'layout escapes map-studio'
           assert layout.is_file(), layout
           print('Verified',len(items),'registered objects')
           PY
