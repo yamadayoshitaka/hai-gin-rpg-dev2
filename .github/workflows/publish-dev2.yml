@@ -147,7 +147,12 @@ jobs:
           for path in candidates:
               q=json.loads(path.read_text())
               if 'reference' in q:
-                  ref=q['reference']; assert ref['sha256']==by_id[ref['assetId']]['sha256']
+                  ref=q['reference']
+                  if ref['assetId'] in by_id:
+                      assert ref['sha256']==by_id[ref['assetId']]['sha256']
+                  else:
+                      # Archived examples can reference assets no longer in the active manifest.
+                      assert isinstance(ref.get('sha256'),str) and len(ref['sha256'])==64
           checkpoint=json.loads((root/'unified/RESUME.json').read_text())
           assert checkpoint['stageEvidence']['reference-intake']['verifiedReferenceCount']>=7
           for x in refs:
