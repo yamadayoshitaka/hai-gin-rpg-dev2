@@ -36,7 +36,9 @@ jobs:
           test -s dev2/index.html
           test -s dev2/objects/map-studio/index.html
           test -s dev2/objects/map-studio/viewer.html
-          grep -q 'dev2-map-placement-v4' dev2/objects/map-studio/index.html
+          # The legacy v4 marker was removed by the current 2D editor; verify the live controls instead.
+          grep -Fq 'id="asset"' dev2/objects/map-studio/index.html
+          grep -Fq 'id="mode"' dev2/objects/map-studio/index.html
           grep -q 'id="build-label"' dev2/objects/map-studio/viewer.html
           if grep -q 'id="demo-map"' dev2/objects/map-studio/viewer.html; then echo 'Obsolete standalone demo button found'; exit 1; fi
           test -s dev2/manifest.json
