@@ -243,7 +243,7 @@ jobs:
           assert re.search(r'<small id="build-label">[^<]+</small>',viewer), 'missing viewer build label'
           print('Verified map viewer/bundle version:',version)
           PY
-          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/map-studio/world-hierarchy.json objects/index.html objects/registry.html objects/viewer.html objects/registry.json objects/asset-transfer.json objects/generated/TABLE_001/candidate.glb objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
+          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/map-studio/world-hierarchy.json objects/index.html objects/registry.html objects/viewer.html objects/registry.json objects/asset-transfer.json objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
           printf '%s\n' "${files[@]}" > /tmp/dev2-verify-files
           python3 - <<'PY'
           import concurrent.futures
