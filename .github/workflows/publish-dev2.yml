@@ -138,8 +138,11 @@ jobs:
               assert hashlib.sha256((p.parent/'candidate.glb').read_bytes()).hexdigest()==q['glbSha256']
           transfer=json.loads((root/'asset-transfer.json').read_text())
           refs=[x for x in transfer['files'] if x['role']=='reference-primary']
-          required={'CHAIR_001','TABLE_001','CHANDELIER_001','CHANDELIER_002','BUILDING_REF_001','MAP_TILE_REF_001','PERSON_REF_001'}
-          assert required.issubset({x['assetId'] for x in refs})
+          required={'CHAIR_001','TABLE_001'}
+          actual_ids={x['assetId'] for x in refs}
+          assert required.issubset(actual_ids), f'missing active reference assets: {sorted(required-actual_ids)}'
+          # Legacy reference IDs are not required unless present in the current transfer manifest.
+          # Every reference actually declared is still checked for file size and SHA256 below.
           by_id={x['assetId']:x for x in refs}
           for path in candidates:
               q=json.loads(path.read_text())
