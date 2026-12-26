@@ -12,8 +12,10 @@ permissions:
   pages: write
   id-token: write
 concurrency:
+  # Serialize publish runs. A newer repository_dispatch must not cancel a deployment
+  # while its post-deploy revision and byte-for-byte HTTP audit are still running.
   group: dev2-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
