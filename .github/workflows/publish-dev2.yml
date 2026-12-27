@@ -187,10 +187,11 @@ jobs:
           for x in registry['items']:
               if not x.get('viewerEnabled'): continue
               for field in ('candidateModel','candidateMetadata','partDefinition'):
+                  if x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified': continue
                   if x.get(field):
                       p=root/x[field]; assert p.is_file(),p
                       files.add('objects/'+x[field])
-              if x.get('candidateModel'):
+              if x.get('candidateModel') and not (x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified'):
                   model=root/x['candidateModel']
                   for name in ('preview.jpg','face-preview.jpg'):
                       p=model.parent/name
