@@ -61,8 +61,17 @@ jobs:
           for item in items:
               if item.get('categoryId')=='map_tile':
                   if item.get('status')=='candidate':
-                      import hashlib
-                      assert item.get('approved') is False and item.get('active') is False and item.get('viewerEnabled') is True, item['id']
+                      import hashlib, struct
+                      assert item.get('approved') is False and item.get('viewerEnabled') is True, item['id']
+                      if item.get('temporaryApproval') is True and item.get('placementReady') is True and item.get('modelAvailability')=='verified':
+                          for level in ('near','mid','far'):
+                              path=item['lodModels'][level]['repoPath']
+                              assert path.startswith('dev2-modules/objects/'), (item['id'],level)
+                              local=(root/path.removeprefix('dev2-modules/objects/')).resolve()
+                              assert local.is_relative_to(root.resolve()) and local.is_file(), (item['id'],level)
+                              raw=local.read_bytes()
+                              assert len(raw)>=12 and raw[:4]==b'glTF' and struct.unpack('<II',raw[4:12])==(2,len(raw)), (item['id'],level)
+                          continue
                       for field in ('candidateModel','candidateMetadata'):
                           local=(root/item[field]).resolve()
                           assert local.is_relative_to(root.resolve()) and local.is_file() and local.stat().st_size>0, item['id']
@@ -186,6 +195,10 @@ jobs:
                   for name in ('preview.jpg','face-preview.jpg'):
                       p=model.parent/name
                       if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
+              if x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified':
+                  for level in ('near','mid','far'):
+                      path=x['lodModels'][level]['repoPath']
+                      files.add('objects/'+path.removeprefix('dev2-modules/objects/'))
               if x.get('categoryId')=='map_tile':
                   # Individual GLB quality-viewer review images are release assets too.
                   # Do not call a release verified while candidate images are 404.
