@@ -34,6 +34,7 @@ jobs:
           set -euo pipefail
           git -c protocol.version=2 fetch --depth=1 https://github.com/yamadayoshitaka/hai-gin-rpg.git refs/heads/dev2-objects
           git show FETCH_HEAD:dev2-modules/objects/registry.json > dev2/objects/registry.json
+          git show FETCH_HEAD:dev2-modules/objects/unified/engine/verify_artifacts.py > dev2/objects/unified/engine/verify_artifacts.py
           python3 - <<'PY'
           import json
           from pathlib import Path
