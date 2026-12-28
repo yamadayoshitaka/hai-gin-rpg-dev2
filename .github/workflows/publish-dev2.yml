@@ -29,6 +29,25 @@ jobs:
           ref: dev2
           sparse-checkout: dev2
           persist-credentials: false
+      - name: Synchronize current DEV2 object master from development source
+        run: |
+          set -euo pipefail
+          git -c protocol.version=2 fetch --depth=1 https://github.com/yamadayoshitaka/hai-gin-rpg.git refs/heads/dev2-objects
+          git show FETCH_HEAD:dev2-modules/objects/registry.json > dev2/objects/registry.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('dev2/objects/registry.json')
+          items=json.loads(p.read_text())['items']
+          assert len(items)==7, 'unexpected registry count; review before publishing'
+          assert {x['id'] for x in items if x['categoryId']=='map_tile'}=={
+              'NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE',
+              'NATURE_TREE_VOLUMETRIC_CONIFER_CANDIDATE',
+              'NATURE_OAK_THICKET_BRANCHING_V2',
+              'P1_DEAD_TREE_V1','P1_FALLEN_TREE_V1','P1_STUMP_V1',
+              'COMMON_TERRAIN_BASE_V2'
+          }
+          PY
       - name: Verify source and compare published tree
         id: check
         env:
@@ -61,6 +80,9 @@ jobs:
           for item in items:
               if item.get('categoryId')=='map_tile':
                   if item.get('status')=='candidate':
+                      if item.get('assetType')=='terrain_base' and not item.get('candidateModel'):
+                          assert item.get('placementReady') is False and item.get('approved') is False, item['id']
+                          continue
                       import hashlib, struct
                       assert item.get('approved') is False and item.get('viewerEnabled') is True, item['id']
                       if item.get('temporaryApproval') is True and item.get('placementReady') is True and item.get('modelAvailability')=='verified':
@@ -220,7 +242,7 @@ jobs:
           files.add('objects/unified/person-engine/combat-actions.json')
           Path('/tmp/dev2-active-files').write_text('\n'.join(sorted(files))+'\n')
           PY
-          revision=$(git rev-parse HEAD:dev2)
+          revision=$(sha256sum dev2/objects/registry.json | cut -d' ' -f1)-$(git rev-parse HEAD:dev2)
           printf '%s\n' "$revision" > dev2/source-revision.txt
           old=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt?revision-check=$GITHUB_RUN_ID" || true)
           if [ "$EVENT" = schedule ] && [ "$old" = "$revision" ]; then
