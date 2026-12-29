@@ -1,5 +1,5 @@
 name: Publish DEV2
-# Integration source revision: 204a84a633c6bd10caf3eb02a74eeb7af54c5fbb
+# Integration source revision: 3a84ad9d297763d2556cf35d499634305d3f74bb
 on:
   push:
     branches: [main]
@@ -229,14 +229,18 @@ jobs:
             if curl -fsS http://127.0.0.1:8765/erindor-walk-prototype.html -o /dev/null; then break; fi
             sleep 1
           done
+          browser_failed=0
           if ! node dev2/tests/walk-browser-smoke.mjs; then
             echo 'DEV2 browser regression failed; dumping diagnostic state and local server errors'
             if [ -f /tmp/dev2-walk-browser-evidence/report.json ]; then cat /tmp/dev2-walk-browser-evidence/report.json; fi
             if [ -f /tmp/dev2-walk-server.log ]; then tail -n 60 /tmp/dev2-walk-server.log; fi
-            exit 1
+            browser_failed=1
           fi
 
-          node dev2/tests/action-physics-browser-smoke.mjs
+          if ! node dev2/tests/action-physics-browser-smoke.mjs; then
+            browser_failed=1
+          fi
+          if [ "$browser_failed" != 0 ]; then exit 1; fi
 
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
