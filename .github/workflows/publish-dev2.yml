@@ -38,6 +38,7 @@ jobs:
           grep -q 'id="stick"' dev2/erindor-walk-prototype.html
           grep -q 'stickPointer' dev2/erindor-walk-prototype.html
           test -s dev2/objects/terrain-pbr-prototype.mjs
+          test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
           test -s dev2/ui/ui-master.css
           test -s dev2/ui/ui-master.mjs
@@ -68,7 +69,7 @@ jobs:
           import re
           html=Path('dev2/index.html').read_text()
           links=re.findall(r'<a\s+href="([^"]+)"',html)
-          assert links==['./world-management.html','./objects/registry.html'],links
+          assert links==['./world-management.html','./objects/registry.html','./ui/ui-master.html'],links
           assert 'erindor-800-sectors.json' in Path('dev2/world-management.html').read_text()
           import json
           sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
@@ -82,7 +83,7 @@ jobs:
           catalog=json.loads(Path('dev2/objects/erindor-tile-catalog.json').read_text())
           assert len(catalog['items'])==78
           assert len({x['assetId'] for x in catalog['items']})==78
-          print('Two-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
+          print('Three-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
           PY
           printf '%s\n' "$(git rev-parse HEAD)" > dev2/source-revision.txt
       - uses: actions/configure-pages@v5
