@@ -48,6 +48,9 @@ jobs:
           grep -q 'GLTFLoader' dev2/erindor-walk-prototype.html
           grep -q "x.categoryId==='person'" dev2/objects/registry.html
           grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
+          test -s dev2/action-management.html
+          grep -q 'GLTFLoader' dev2/action-management.html
+          grep -q 'action-master.json' dev2/action-management.html
           test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
           test -s dev2/ui/ui-master.css
@@ -80,7 +83,7 @@ jobs:
           import re
           html=Path('dev2/index.html').read_text()
           links=re.findall(r'<a\s+href="([^"]+)"',html)
-          assert links==['./world-management.html','./objects/registry.html','./ui/ui-master.html'],links
+          assert links==['./world-management.html','./objects/registry.html','./ui/ui-master.html','./action-management.html'],links
           assert 'erindor-800-sectors.json' in Path('dev2/world-management.html').read_text()
           import json
           sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
