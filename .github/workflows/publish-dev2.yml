@@ -68,6 +68,9 @@ jobs:
           ! grep -q 'id="walk-action-panel"' dev2/erindor-walk-prototype.html
           grep -q 'walk-action-bound' dev2/erindor-walk-prototype.html
           grep -q 'desiredYaw' dev2/erindor-walk-prototype.html
+          grep -q 'control-action-bindings.html' dev2/index.html
+          test -s dev2/control-action-bindings.html
+          grep -q 'sr-commander-control-test' dev2/control-action-bindings.html
           grep -q 'renderer.info.render.triangles' dev2/erindor-walk-prototype.html
           ! grep -q 'walk-action-status' dev2/erindor-walk-prototype.html
           grep -q 'sr-preview-sticky' dev2/action-management.html
