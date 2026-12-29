@@ -38,7 +38,7 @@ jobs:
           test -s dev2/index.html
           test -s dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
-          grep -q 'joystick-heading-follow-r11' dev2/erindor-walk-prototype.html
+          grep -q 'radar-swipe-direction-r12' dev2/erindor-walk-prototype.html
           test -s dev2/objects/environment-master.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s dev2/environment-management.html
@@ -164,7 +164,7 @@ jobs:
                   req=urllib.request.Request(walk+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
                   with urllib.request.urlopen(req,timeout=20) as r:
                       page=r.read().decode('utf-8')
-                  if 'joystick-heading-follow-r11' in page and 'sr-radar-radius-v2' in page and 'colorNW=palette' in page:
+                  if 'radar-swipe-direction-r12' in page and 'sr-radar-radius-v2' in page and 'colorNW=palette' in page:
                       print('Public 3D walk source revision r2 verified')
                       break
                   print('Public walk page is stale; retrying')
