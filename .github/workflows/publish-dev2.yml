@@ -81,7 +81,8 @@ jobs:
           grep -q 'const cubic=' dev2/erindor-walk-prototype.html
           grep -q 'segments=12' dev2/erindor-walk-prototype.html
           grep -q 'terrainRendering' dev2/ui/ui-master.json
-          grep -q 'radar-zoom-in' dev2/erindor-walk-prototype.html
+          grep -q 'cameraZoomStart' dev2/erindor-walk-prototype.html
+          ! grep -q 'id="radar-zoom-in"' dev2/erindor-walk-prototype.html
           grep -q 'rawHeights=grid.map' dev2/erindor-walk-prototype.html
           grep -q 'blendedTerrainMaterial' dev2/erindor-walk-prototype.html
           grep -q "radarPanel.addEventListener('pointerdown'" dev2/erindor-walk-prototype.html
