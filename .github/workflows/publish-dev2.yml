@@ -5,6 +5,7 @@ name: Publish DEV2
 # Retry with reduced software QA framebuffer 0b139c5e
 # Publish terrain PBR low-resolution GPU budget and tree radius 6440f523
 # Publish base-runtime texture uniformity and vegetation visibility 76021567
+# Publish seamless world-aligned terrain pattern revision 4f53008f
 on:
   push:
     branches: [main]
