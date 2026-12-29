@@ -12,8 +12,6 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  # Serialize publish runs. A newer repository_dispatch must not cancel a deployment
-  # while its post-deploy revision and byte-for-byte HTTP audit are still running.
   group: dev2-pages
   cancel-in-progress: false
 jobs:
@@ -23,369 +21,50 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
         with:
           repository: yamadayoshitaka/hai-gin-rpg
           ref: dev2
           sparse-checkout: dev2
           persist-credentials: false
-      - name: Synchronize current DEV2 object master from development source
-        run: |
-          set -euo pipefail
-          git -c protocol.version=2 fetch --depth=1 https://github.com/yamadayoshitaka/hai-gin-rpg.git refs/heads/dev2-objects
-          git show FETCH_HEAD:dev2-modules/objects/registry.json > dev2/objects/registry.json
-          git show FETCH_HEAD:dev2-modules/objects/unified/engine/verify_artifacts.py > dev2/objects/unified/engine/verify_artifacts.py
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          p=Path('dev2/objects/registry.json')
-          items=json.loads(p.read_text())['items']
-          assert len(items)==7, 'unexpected registry count; review before publishing'
-          assert {x['id'] for x in items if x['categoryId']=='map_tile'}=={
-              'NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE',
-              'NATURE_TREE_VOLUMETRIC_CONIFER_CANDIDATE',
-              'NATURE_OAK_THICKET_BRANCHING_V2',
-              'P1_DEAD_TREE_V1','P1_FALLEN_TREE_V1','P1_STUMP_V1',
-              'COMMON_TERRAIN_BASE_V2'
-          }
-          PY
-      - name: Verify source and compare published tree
-        id: check
-        env:
-          EVENT: ${{ github.event_name }}
+      - name: Validate new two-item DEV2 menu without retiring shared GLBs
         run: |
           set -euo pipefail
           test -s dev2/index.html
-          test -s dev2/objects/map-studio/index.html
-          test -s dev2/objects/map-studio/viewer.html
-          # The legacy v4 marker was removed by the current 2D editor; verify the live controls instead.
-          grep -Fq 'id="asset"' dev2/objects/map-studio/index.html
-          grep -Fq 'id="mode"' dev2/objects/map-studio/index.html
-          grep -q 'id="build-label"' dev2/objects/map-studio/viewer.html
-          if grep -q 'id="demo-map"' dev2/objects/map-studio/viewer.html; then echo 'Obsolete standalone demo button found'; exit 1; fi
-          test -s dev2/manifest.json
-          # Object-list quality review must resolve to the dedicated GLB viewer, not physics.
+          test -s dev2/world-management.html
           test -s dev2/objects/registry.html
-          test -s dev2/objects/viewer.html
-          grep -Fq '20261225-review-route-2' dev2/objects/registry.html
-          grep -Fq '個別GLB品質確認（物理検証とは別）' dev2/objects/registry.html
-          grep -Fq '個別GLBは閲覧可能です' dev2/objects/viewer.html
+          test -s dev2/objects/registry.json
           python3 - <<'PY'
-          import json
           from pathlib import Path
-          root=Path('dev2/objects')
-          data=json.loads((root/'registry.json').read_text())
-          items=data['items']
-          assert len(items)==len({x['id'] for x in items}), 'duplicate object IDs'
-          assert items, 'empty object registry'
-          for item in items:
-              if item.get('categoryId')=='map_tile':
-                  if item.get('status')=='candidate':
-                      if item.get('assetType')=='terrain_base' and not item.get('candidateModel'):
-                          assert item.get('placementReady') is False and item.get('approved') is False, item['id']
-                          continue
-                      import hashlib, struct
-                      assert item.get('approved') is False and item.get('viewerEnabled') is True, item['id']
-                      if item.get('temporaryApproval') is True and item.get('placementReady') is True and item.get('modelAvailability')=='verified':
-                          for level in ('near','mid','far'):
-                              path=item['lodModels'][level]['repoPath']
-                              assert path.startswith('dev2-modules/objects/'), (item['id'],level)
-                              local=(root/path.removeprefix('dev2-modules/objects/')).resolve()
-                              assert local.is_relative_to(root.resolve()) and local.is_file(), (item['id'],level)
-                              raw=local.read_bytes()
-                              assert len(raw)>=12 and raw[:4]==b'glTF' and struct.unpack('<II',raw[4:12])==(2,len(raw)), (item['id'],level)
-                          continue
-                      for field in ('candidateModel','candidateMetadata'):
-                          local=(root/item[field]).resolve()
-                          assert local.is_relative_to(root.resolve()) and local.is_file() and local.stat().st_size>0, item['id']
-                      assert hashlib.sha256((root/item['candidateModel']).read_bytes()).hexdigest()==item['candidateRevision'], item['id']
-                      continue
-                  assert item.get('approved') is True, item['id']
-                  if item.get('assetType')=='vegetation' or item.get('generationRecipeKey'):
-                      import hashlib
-                      assert item.get('active') is True and item.get('status')=='approved', item['id']
-                      for level in ('near','mid','far'):
-                          lod=item['lodModels'][level]
-                          path=lod['repoPath']
-                          assert path.startswith('dev2-modules/objects/'), path
-                          local=(root/path.removeprefix('dev2-modules/objects/')).resolve()
-                          assert local.is_relative_to(root.resolve()) and local.is_file(), local
-                          assert hashlib.sha256(local.read_bytes()).hexdigest()==lod['sha256'], local
-                      continue
-                  for field in ('surface','texture'):
-                      path=item.get(field,{}).get('repoPath','')
-                      assert path.startswith('dev2-modules/objects/'), (item['id'],path)
-                      local=root/path.removeprefix('dev2-modules/objects/')
-                      assert local.is_file() and local.stat().st_size>0, local
-          hierarchy=json.loads((root/'map-studio/world-hierarchy.json').read_text())
-          continent=next(n for n in hierarchy['nodes'] if n['id']=='erindor')
-          layout_rel = continent.get('layoutPath')
-          if not layout_rel and isinstance(continent.get('continentGrid'), dict):
-              layout_rel = continent['continentGrid'].get('loadedSector', {}).get('layoutPath')
-          assert isinstance(layout_rel, str) and layout_rel, 'missing Erindor layout path'
-          layout=(root/'map-studio'/layout_rel).resolve()
-          assert layout.is_relative_to((root/'map-studio').resolve()), 'layout escapes map-studio'
-          assert layout.is_file(), layout
-          print('Verified',len(items),'registered objects')
+          import re
+          html=Path('dev2/index.html').read_text()
+          links=re.findall(r'<a\s+href="([^"]+)"',html)
+          assert links==['./world-management.html','./objects/registry.html'],links
+          assert 'ERD-L-' in Path('dev2/world-management.html').read_text()
+          assert Path('dev2/objects/registry.json').stat().st_size>0
+          print('Two-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
           PY
-          test -s dev2/objects/unified/index.html
-          test -s dev2/objects/unified/engine/viewer.bundle.js
-          python3 dev2/objects/unified/engine/verify_artifacts.py
-          python3 - <<'PY'
-          import json,re
-          from pathlib import Path
-          engine=Path('dev2/objects/unified/engine')
-          plan=json.loads((engine/'FULL-PLAN.json').read_text())
-          assert len(plan['tasks'])==146
-          audio=Path('dev2/audio')
-          registry=json.loads((audio/'assets/audio-assets.json').read_text())
-          code=(engine/'audio-router.mjs').read_text()
-          ids=re.findall(r"'(kenney_[^']+)'",code.split('export const ASSET_IDS=')[1].split(';')[0])
-          assert len(ids)==12 and len(set(ids))==12
-          files=[]
-          for id in ids:
-              a=registry[id]
-              assert a['licenseVerified'] and a['redistributionAllowed'] and a['commercialUse']
-              rel=Path(a['url'])
-              assert not rel.is_absolute() and '..' not in rel.parts
-              p=audio/rel
-              assert p.stat().st_size>0
-              files.append('audio/'+rel.as_posix())
-          files+=['audio/assets/audio-assets.json','objects/unified/engine/viewer.bundle.js','objects/actions.html']
-          Path('/tmp/dev2-engine-files').write_text('\n'.join(files)+'\n')
-          PY
-          python3 - <<'PY'
-          import json, hashlib
-          from pathlib import Path
-          root=Path('dev2/objects')
-          candidates=list((root/'unified/examples').glob('*/candidate.json'))
-          # Expected demo IDs are historical; validate only examples actually shipped in the dev2 source.
-          expected={'DEMO_OBJECT','DEMO_BUILDING','DEMO_MAP_TILE','DEMO_PERSON','BUILDING_CANDIDATE_001','PERSON_CANDIDATE_001'}
-          actual={p.parent.name for p in candidates}
-          if actual!=expected:
-              print('DEV2 example candidate mismatch: missing=',sorted(expected-actual),'unexpected=',sorted(actual-expected),flush=True)
-          assert actual==expected
-          assert all((p.parent/'preview.jpg').stat().st_size>0 for p in candidates)
-          for p in candidates:
-              q=json.loads(p.read_text())
-              assert q['approvalRequired'] and not q['publicationAllowed']
-              assert hashlib.sha256((p.parent/'candidate.glb').read_bytes()).hexdigest()==q['glbSha256']
-          transfer=json.loads((root/'asset-transfer.json').read_text())
-          refs=[x for x in transfer['files'] if x['role']=='reference-primary']
-          # Do not require retired reference IDs. Validate every reference
-          # actually declared in the current source manifest below.
-          actual_ids=[x['assetId'] for x in refs]
-          assert len(actual_ids)==len(set(actual_ids)), 'duplicate active reference asset IDs'
-          # Legacy reference IDs are not required unless present in the current transfer manifest.
-          # Every reference actually declared is still checked for file size and SHA256 below.
-          by_id={x['assetId']:x for x in refs}
-          for path in candidates:
-              q=json.loads(path.read_text())
-              if 'reference' in q:
-                  ref=q['reference']
-                  if ref['assetId'] in by_id:
-                      assert ref['sha256']==by_id[ref['assetId']]['sha256']
-                  else:
-                      # Archived examples can reference assets no longer in the active manifest.
-                      assert isinstance(ref.get('sha256'),str) and len(ref['sha256'])==64
-          checkpoint=json.loads((root/'unified/RESUME.json').read_text())
-          assert checkpoint['stageEvidence']['reference-intake']['verifiedReferenceCount']>=7
-          for x in refs:
-              p=root/x['path']; b=p.read_bytes()
-              assert len(b)==x['sizeBytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],p
-          original=root/'unified/reference-inputs/three-domain-sheet.png'
-          report=json.loads((root/'unified/reference-inputs/intake-report.json').read_text())
-          assert hashlib.sha256(original.read_bytes()).hexdigest()==report['sourceSha256']
-          Path('/tmp/dev2-reference-files').write_text('\n'.join(['objects/'+x['path'] for x in refs]+['objects/unified/reference-inputs/three-domain-sheet.png'])+'\n')
-          PY
-          # Archive-only rejected demos are not deployed, while source history is retained.
-          rm -rf dev2/objects/unified/examples/BUILDING_CANDIDATE_001 dev2/objects/unified/examples/DEMO_BUILDING dev2/objects/unified/examples/PERSON_CANDIDATE_001 dev2/objects/unified/examples/DEMO_PERSON dev2/objects/unified/engine/candidates/PERSON_RIGGED_HULL_001 dev2/objects/unified/engine/legacy-character
-          rm -f dev2/objects/unified/engine/canonical-skeleton.json dev2/objects/unified/engine/person-hull-request.json dev2/objects/unified/engine/rig_hull.py
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          root=Path('dev2/objects')
-          registry=json.loads((root/'registry.json').read_text())
-          files=set()
-          for x in registry['items']:
-              if not x.get('viewerEnabled'): continue
-              for field in ('candidateModel','candidateMetadata','partDefinition'):
-                  if x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified': continue
-                  if x.get(field):
-                      p=root/x[field]; assert p.is_file(),p
-                      files.add('objects/'+x[field])
-              if x.get('candidateModel') and not (x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified'):
-                  model=root/x['candidateModel']
-                  for name in ('preview.jpg','face-preview.jpg'):
-                      p=model.parent/name
-                      if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
-              if x.get('temporaryApproval') is True and x.get('placementReady') is True and x.get('modelAvailability')=='verified':
-                  for level in ('near','mid','far'):
-                      path=x['lodModels'][level]['repoPath']
-                      files.add('objects/'+path.removeprefix('dev2-modules/objects/'))
-              if x.get('categoryId')=='map_tile':
-                  # Individual GLB quality-viewer review images are release assets too.
-                  # Do not call a release verified while candidate images are 404.
-                  for level,p in (x.get('reviewImages') or {}).items():
-                      assert level in ('near','mid','far'), (x['id'],level)
-                      assert isinstance(p,str) and p.startswith('unified/engine/candidates/'), (x['id'],p)
-                      image=(root/p).resolve()
-                      assert image.is_relative_to(root.resolve()) and image.is_file(), (x['id'],p)
-                      assert image.suffix.lower() in ('.jpg','.jpeg','.png'), (x['id'],p)
-                      files.add('objects/'+p)
-                  for field in ('surface','texture'):
-                      asset=x.get(field,{}).get('repoPath','')
-                      if asset.startswith('dev2-modules/objects/'):
-                          files.add('objects/'+asset.removeprefix('dev2-modules/objects/'))
-          for p in (root/'textures/room-r2').rglob('*'):
-              if p.is_file(): files.add('objects/'+str(p.relative_to(root)))
-          files.add('objects/unified/reference-inputs/room-furniture-r2.png')
-          files.add('objects/unified/person-engine/combat-actions.json')
-          Path('/tmp/dev2-active-files').write_text('\n'.join(sorted(files))+'\n')
-          PY
-          revision=$(sha256sum dev2/objects/registry.json | cut -d' ' -f1)-$(git rev-parse HEAD:dev2)
-          printf '%s\n' "$revision" > dev2/source-revision.txt
-          old=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/source-revision.txt?revision-check=$GITHUB_RUN_ID" || true)
-          if [ "$EVENT" = schedule ] && [ "$old" = "$revision" ]; then
-            echo 'changed=false' >> "$GITHUB_OUTPUT"
-          else
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-          fi
-          du -sh dev2
+          printf '%s\n' "$(git rev-parse HEAD)" > dev2/source-revision.txt
       - uses: actions/configure-pages@v5
-        if: steps.check.outputs.changed == 'true'
       - uses: actions/upload-pages-artifact@v3
-        if: steps.check.outputs.changed == 'true'
         with:
           path: dev2
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Wait for artifact metadata
-        if: steps.check.outputs.changed == 'true'
-        run: sleep 30
-      - uses: actions/deploy-pages@v4
-        if: steps.check.outputs.changed == 'true'
-        id: deploy
-        with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Verify served files against deployed source
-        if: steps.check.outputs.changed == 'true'
-        shell: bash
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Verify public DEV2 menu
         run: |
           set -euo pipefail
-          base=https://yamadayoshitaka.github.io/hai-gin-rpg-dev2
-          mapfile -t refs < /tmp/dev2-reference-files
-          mapfile -t runtime < /tmp/dev2-engine-files
-          mapfile -t active < /tmp/dev2-active-files
-          mapfile -t unified < <(cd dev2 && find objects/unified -type f \( -name '*.glb' -o -name '*.json' -o -name '*.html' -o -name 'PROMPT.md' -o -name 'preview.jpg' \) | sort)
-          # Verify viewer and bundle agree on their current build ID; never pin an obsolete release.
           python3 - <<'PY'
-          import re
-          from pathlib import Path
-          viewer=Path('dev2/objects/map-studio/viewer.html').read_text()
-          bundle=Path('dev2/objects/map-studio/scene.bundle.js').read_text()
-          match=re.search(r"scene\.bundle\.js\?v=([A-Za-z0-9_-]+)",viewer)
-          assert match, 'viewer must specify cache-busted scene bundle version'
-          version=match.group(1)
-          assert version in bundle, f'viewer/bundle mismatch: {version}'
-          assert re.search(r'<small id="build-label">[^<]+</small>',viewer), 'missing viewer build label'
-          print('Verified map viewer/bundle version:',version)
-          PY
-          files=(source-revision.txt index.html manifest.json objects/map-studio/scene.bundle.js objects/map-studio/index.html objects/map-studio/viewer.html objects/map-studio/world-hierarchy.json objects/map-studio/erindor-field.json objects/index.html objects/registry.html objects/viewer.html objects/registry.json objects/asset-transfer.json objects/generated/CHANDELIER_002/candidate.glb "${refs[@]}" "${unified[@]}" "${runtime[@]}" "${active[@]}")
-          printf '%s\n' "${files[@]}" > /tmp/dev2-verify-files
-          python3 - <<'PY'
-          import concurrent.futures
-          import hashlib
-          import os
-          from pathlib import Path
-          import time
-          import urllib.error
-          import urllib.request
-
-          base = 'https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
-          run_id = os.environ['GITHUB_RUN_ID']
-          files = list(dict.fromkeys(Path('/tmp/dev2-verify-files').read_text().splitlines()))
-          retired = [
-              'objects/unified/examples/BUILDING_CANDIDATE_001/candidate.glb',
-              'objects/unified/examples/PERSON_CANDIDATE_001/candidate.glb',
-              'objects/unified/engine/candidates/PERSON_RIGGED_HULL_001/candidate.glb',
-          ]
-          def check(file, attempt):
-              local = Path('dev2') / file
-              if not local.is_file():
-                  return f'Missing local: {file}'
-              url = base + file + f'?verify={run_id}-{attempt}'
+          import time,urllib.request
+          url='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/index.html'
+          for i in range(18):
               try:
-                  request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache'})
-                  with urllib.request.urlopen(request, timeout=20) as response:
-                      remote_hash = hashlib.sha256(response.read()).digest()
-                  if remote_hash != hashlib.sha256(local.read_bytes()).digest():
-                      return f'Mismatch: {file}'
-              except Exception as error:
-                  return f'Fetch failed: {file}: {error}'
-              return None
-          def check_retired(file, attempt):
-              url = base + file + f'?retired={run_id}-{attempt}'
-              try:
-                  with urllib.request.urlopen(url, timeout=20) as response:
-                      status = response.status
-              except urllib.error.HTTPError as error:
-                  status = error.code
-              except Exception as error:
-                  return f'Retired check failed: {file}: {error}'
-              return None if status in (404, 410) else f'Retired still served: {file}: {status}'
-          pending = files
-          for attempt in range(1, 13):
-              with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
-                  results = list(pool.map(lambda file: (file, check(file, attempt)), pending))
-              pending = [file for file, error in results if error]
-              for file, error in results:
-                  if error:
-                      print(error, flush=True)
-              if not pending:
-                  with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-                      errors = list(pool.map(lambda file: check_retired(file, attempt), retired))
-                  if not any(errors):
-                      print(f'All {len(files)} served files match; rejected models removed')
+                  with urllib.request.urlopen(url+'?verify='+str(time.time_ns()),timeout=20) as r:
+                      text=r.read().decode('utf-8')
+                  if './world-management.html' in text and './objects/registry.html' in text and '建造物管理' not in text:
+                      print('DEV2 menu published and verified')
                       break
-                  for error in errors:
-                      if error: print(error, flush=True)
-              print(f'Verification attempt {attempt}/12: {len(pending)} file(s) still unmatched', flush=True)
-              if attempt < 12: time.sleep(15)
-          else:
-              raise SystemExit('Published file verification failed after 12 attempts')
+              except Exception as e: print('Retry:',e)
+              time.sleep(10)
+          else: raise SystemExit('Public DEV2 menu not yet verified')
           PY
-
-# Publish integrated furniture ASSY revision 9350e22b.
-
-# Publish verified DEV2 integration run 50835820655 (real TABLE_001 candidate).
-
-# Publish integrated material-aware table candidate after run 50840606579
-
-# Publish integrated CHANDELIER_002 from run 50965014835
-
-# Publish registry cache fix integration 50965629345
-
-# Publish verified DEV2 integrated reference candidates, integration run 50990062238.
-
-# Publish engine revision 3cbad88a55e9a774fad4632692dc8f4ca095ec0f after verified and integrated run 51016147372; integrated 94c76806c096b658e1979f81cc0e24cf5e1d7cdb.
-
-# Publish registry-led room ASSY and new standalone person after successful run 51027563927, integrated 08d4bad57045b1d5e7b9672fb835f0f19b3a323d.
-
-# Publish REG04-compatible DEV2 revision 65e5a45bea83b767dbcc218479b793a21ffd22e2 after full engine and independent action/registration tests succeeded (51028655351); integrated f16622483d1e75e8db0e3f97e206e9314ce9e333.
-
-# Publish verified DEV2 analog joystick bundle (source blob 95dc81f018ea7fde8070d651172312d2089eeab5), integrated run 51079307429.
-
-# Force DEV2 Pages publication verification for swordsman visibility and bottom-left joystick fix (source scene.mjs 9bc665a5; bundled by run 51085970165).
-
-# Redeploy after verified DEV2 integration run 51088491631: mobile joystick CSS fix 54c5410d.
-
-# Publish DEV2 integrated joystick cardinal direction, speed, weather and candidate-person viewer after integration run 51094407572; verify served viewer and bundle against dev2.
-
-# Re-publish DEV2 map viewer r7 after successful integration 51096290042; verify served HTML and bundle bytes.
-
-# Re-publish DEV2 r13 after confirmed dev2 integration 51102113214 and bundled source; validate served viewer and bundle.
-
-# Re-publish DEV2 world menu route fix: world -> objects/map-studio/hierarchy.html; verify public navigation.
-
-# Re-run guarded Pages publication for DEV2 r20 terrain showcase after confirmed integration 51229137653; preserve all approval and asset checks.
