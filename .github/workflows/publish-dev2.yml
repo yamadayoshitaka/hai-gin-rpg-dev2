@@ -182,7 +182,12 @@ jobs:
             if curl -fsS http://127.0.0.1:8765/erindor-walk-prototype.html -o /dev/null; then break; fi
             sleep 1
           done
-          node dev2/tests/walk-browser-smoke.mjs
+          if ! node dev2/tests/walk-browser-smoke.mjs; then
+            echo 'DEV2 browser regression failed; dumping diagnostic state and local server errors'
+            if [ -f /tmp/dev2-walk-browser-evidence/report.json ]; then cat /tmp/dev2-walk-browser-evidence/report.json; fi
+            if [ -f /tmp/dev2-walk-server.log ]; then tail -n 60 /tmp/dev2-walk-server.log; fi
+            exit 1
+          fi
       - name: Preserve real walk browser evidence
         if: always() && steps.walk-browser.outcome != 'skipped' && steps.walk-browser.outcome != ''
         uses: actions/upload-artifact@v4
