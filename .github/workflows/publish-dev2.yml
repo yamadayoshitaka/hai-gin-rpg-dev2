@@ -42,6 +42,7 @@ jobs:
           test -s dev2/ui/walk-coordinates.mjs
           test -s dev2/tests/walk-coordinates.test.mjs
           node --test dev2/tests/walk-coordinates.test.mjs
+          node --test dev2/tests/terrain-base-integrity.test.mjs
           test -s dev2/objects/environment-master.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s dev2/environment-management.html
