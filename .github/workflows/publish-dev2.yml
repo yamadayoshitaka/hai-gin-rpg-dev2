@@ -75,7 +75,7 @@ jobs:
           grep -q 'back-to-actions' dev2/action-management.html
           grep -q 'viewer-action-ui' dev2/action-management.html
           grep -q 'actionControl' dev2/ui/ui-master.json
-          grep -q 'action-management.html?profile=test' dev2/objects/registry.html
+          grep -q 'buildObjectGraph' dev2/objects/registry.html
           grep -q 'control-action-bindings.html' dev2/index.html
           test -s dev2/control-action-bindings.html
           grep -q 'retireLegacyMovementOverrides' dev2/control-action-bindings.html
@@ -101,7 +101,7 @@ jobs:
           grep -q 'erindor-2d.html' dev2/world-management.html
           grep -q 'openSector2D' dev2/world-management.html
           grep -q 'location.assign(sector2DURL(selected))' dev2/world-management.html
-          grep -q 'pbrPrototype' dev2/objects/registry.html
+          grep -q "x.assetType==='pbr_surface'" dev2/objects/registry.html
           grep -q 'erindor-2d.html' dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
           test -s dev2/erindor-800-sectors.json
@@ -109,14 +109,14 @@ jobs:
           test -s dev2/objects/erindor-tile-catalog.json
           test -s dev2/objects/registry.json
           grep -q '地形ベース' dev2/objects/registry.html
-          grep -q 'loadTileCatalog' dev2/objects/registry.html
+          grep -q "fetchTimeout('./registry.json" dev2/objects/registry.html
           grep -q '区画単位' dev2/objects/registry.html
-          grep -q 'japaneseNames' dev2/objects/registry.html
-          grep -q 'renderTree(all,term)' dev2/objects/registry.html
-          grep -q 'NATURE_REBUILD_FLOWERMEADOW_REVISION' dev2/objects/registry.html
-          grep -q 'NATURE_REBUILD_GRASS_REVISION' dev2/objects/registry.html
+          grep -q 'const labels=' dev2/objects/registry.html
+          grep -q 'function render()' dev2/objects/registry.html
+          grep -q 'mapPreviewObjects' dev2/objects/registry.html
+          grep -q 'isPhotorealisticApproved' dev2/objects/registry.html
           grep -q 'オブジェクト一覧' dev2/objects/registry.html
-          grep -q 'isTextureOnly' dev2/objects/registry.html
+          grep -q "x.assetType==='pbr_surface'" dev2/objects/registry.html
           grep -q '近距離GLB' dev2/objects/registry.html
           grep -q "model.src='./'+path.slice" dev2/objects/registry.html
           if grep -q "近距離GLBを表示" dev2/objects/registry.html; then echo 'Old GLB button still present'; exit 1; fi
