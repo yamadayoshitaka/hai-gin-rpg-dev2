@@ -22,9 +22,12 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           repository: yamadayoshitaka/hai-gin-rpg
           ref: dev2
+          fetch-depth: 1
+          filter: blob:none
           sparse-checkout: |
             dev2
             assets/game/characters/test/commander-female/master.glb
