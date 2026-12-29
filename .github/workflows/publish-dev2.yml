@@ -79,7 +79,7 @@ jobs:
           grep -q 'silver-reign-dev2-p245' dev2/erindor-walk-prototype.html
           grep -q 'headBone.add(face)' dev2/erindor-walk-prototype.html
           grep -q 'const cubic=' dev2/erindor-walk-prototype.html
-          grep -q 'segments=12' dev2/erindor-walk-prototype.html
+          grep -q 'segments=8' dev2/erindor-walk-prototype.html
           grep -q 'terrainRendering' dev2/ui/ui-master.json
           grep -q 'cameraZoomStart' dev2/erindor-walk-prototype.html
           grep -q 'buildTerrainChunks' dev2/erindor-walk-prototype.html
