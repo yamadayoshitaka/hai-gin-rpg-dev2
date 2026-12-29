@@ -46,6 +46,8 @@ jobs:
           cp assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb
           test -s dev2/characters/commander-female.glb
           grep -q 'GLTFLoader' dev2/erindor-walk-prototype.html
+          grep -q "x.categoryId==='person'" dev2/objects/registry.html
+          grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
           test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
           test -s dev2/ui/ui-master.css
