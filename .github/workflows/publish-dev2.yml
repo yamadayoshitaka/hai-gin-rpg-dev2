@@ -67,6 +67,8 @@ jobs:
           grep -q 'test-ui-toggle' dev2/erindor-walk-prototype.html
           grep -q 'walk-action-panel' dev2/erindor-walk-prototype.html
           grep -q 'walk-action-bound' dev2/erindor-walk-prototype.html
+          grep -q 'sr-preview-sticky' dev2/action-management.html
+          grep -q 'sticky_preview_with_scrollable_action_list' dev2/ui/ui-master.json
           grep -q 'control-bindings-panel' dev2/action-management.html
           test -s dev2/characters/commander-control-bindings.json
           grep -q 'pending_exact_P245_GLB_binary' dev2/characters/character-master.json
