@@ -37,6 +37,8 @@ jobs:
           test -s dev2/objects/registry.json
           grep -q '地形ベース' dev2/objects/registry.html
           grep -q 'japaneseNames' dev2/objects/registry.html
+          grep -q 'renderTree(all,term)' dev2/objects/registry.html
+          grep -q '人物・モンスター' dev2/objects/registry.html
           grep -q 'isTextureOnly' dev2/objects/registry.html
           grep -q '近距離GLB' dev2/objects/registry.html
           grep -q "model.src=path" dev2/objects/registry.html
