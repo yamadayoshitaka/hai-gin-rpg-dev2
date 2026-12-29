@@ -65,7 +65,7 @@ jobs:
           grep -q 'actionControl' dev2/ui/ui-master.json
           grep -q 'action-management.html?profile=test' dev2/objects/registry.html
           grep -q 'test-ui-toggle' dev2/erindor-walk-prototype.html
-          grep -q 'walk-action-panel' dev2/erindor-walk-prototype.html
+          ! grep -q 'id="walk-action-panel"' dev2/erindor-walk-prototype.html
           grep -q 'walk-action-bound' dev2/erindor-walk-prototype.html
           grep -q 'sr-preview-sticky' dev2/action-management.html
           grep -q 'sticky_preview_with_scrollable_action_list' dev2/ui/ui-master.json
