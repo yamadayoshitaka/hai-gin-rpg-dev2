@@ -61,6 +61,9 @@ jobs:
           grep -q 'showActionCategories' dev2/action-management.html
           grep -q 'focusPreview' dev2/action-management.html
           grep -q 'back-to-actions' dev2/action-management.html
+          grep -q 'viewer-action-ui' dev2/action-management.html
+          grep -q 'actionControl' dev2/ui/ui-master.json
+          grep -q 'action-management.html?profile=test' dev2/objects/registry.html
           grep -q 'pending_exact_P245_GLB_binary' dev2/characters/character-master.json
           test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
