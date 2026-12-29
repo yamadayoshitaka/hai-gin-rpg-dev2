@@ -5,15 +5,13 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [dev2-integrated]
-  schedule:
-    - cron: '*/10 * * * *'
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: dev2-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -294,15 +292,18 @@ jobs:
           root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
           paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
           expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
-          for i in range(18):
+          from concurrent.futures import ThreadPoolExecutor
+          def verify_one(entry):
+              name,sha=entry
+              req=urllib.request.Request(root+name+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
+              with urllib.request.urlopen(req,timeout=12) as r: actual=hashlib.sha256(r.read()).hexdigest()
+              if actual!=sha: raise ValueError(name+' public bytes stale')
+          for i in range(12):
               try:
-                  for name,sha in expected.items():
-                      req=urllib.request.Request(root+name+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
-                      with urllib.request.urlopen(req,timeout=20) as r: actual=hashlib.sha256(r.read()).hexdigest()
-                      if actual!=sha: raise ValueError(name+' public bytes stale')
+                  with ThreadPoolExecutor(max_workers=8) as pool: list(pool.map(verify_one,expected.items()))
                   print('Public DEV2 map and walk payload verified by exact SHA256: '+str(expected))
                   break
               except Exception as e: print('Walk retry:',e)
-              time.sleep(10)
+              time.sleep(5)
           else: raise SystemExit('Public walk payload is still stale')
           PY
