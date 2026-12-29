@@ -37,6 +37,9 @@ jobs:
           grep -q 'erindor-natural-base-placements.json' dev2/erindor-walk-prototype.html
           grep -q 'id="stick"' dev2/erindor-walk-prototype.html
           grep -q 'stickPointer' dev2/erindor-walk-prototype.html
+          test -s dev2/objects/terrain-pbr-prototype.mjs
+          grep -q 'createTerrainMaps' dev2/erindor-walk-prototype.html
+          grep -q 'pbrPrototype' dev2/objects/registry.html
           grep -q 'erindor-walk-prototype.html' dev2/world-management.html
           test -s dev2/erindor-800-sectors.json
           test -s dev2/objects/registry.html
