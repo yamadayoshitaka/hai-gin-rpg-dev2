@@ -1,5 +1,5 @@
 name: Publish DEV2
-# Integration source revision: d3d3072709e720d99dc09ed52210a01a38bcae1b
+# Integration source revision: 204a84a633c6bd10caf3eb02a74eeb7af54c5fbb
 on:
   push:
     branches: [main]
@@ -49,14 +49,31 @@ jobs:
           ! grep -q 'const a=palette\[' dev2/erindor-walk-prototype.html
           grep -q 'terrainBuildError' dev2/erindor-walk-prototype.html
           grep -q 'sr-radar-radius-v2' dev2/erindor-walk-prototype.html
-          grep -Fq 'geo.addGroup((zi*nx+xi)*6,6,index)' dev2/erindor-walk-prototype.html
+          grep -Fq 'groupTerrainIndices(geo.index.array' dev2/erindor-walk-prototype.html
+          grep -Fq 'registeredSurfaceMaps(registryItems' dev2/erindor-walk-prototype.html
+          node --test dev2/tests/terrain-layer-runtime.test.mjs dev2/tests/water-vitals.test.mjs dev2/tests/swim-survival.test.mjs dev2/tests/terrain-dive.test.mjs dev2/tests/animation-master-integration.test.mjs
           grep -Fq 'new THREE.Mesh(geo,mats)' dev2/erindor-walk-prototype.html
           test -s dev2/erindor-natural-base-placements.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s assets/game/characters/test/commander-female/master.glb
           test -s dev2/characters/character-master.json
           mkdir -p dev2/characters
-          cp assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb
+          python3 dev2/objects/unified/engine/bind_commander_physics_clips.py assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb --report dev2/characters/commander-motion-report.json
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          r=json.loads(Path('dev2/characters/commander-motion-report.json').read_text())
+          c=json.loads(Path('dev2/characters/character-master.json').read_text())['characters'][0]['temporaryMotionInspection']
+          assert r['sourceSHA256']==c['sourceSHA256']
+          assert r['outputSHA256']==c['generatedGLBSHA256']
+          assert hashlib.sha256(Path('dev2/characters/commander-female.glb').read_bytes()).hexdigest()==r['outputSHA256']
+          assert set(r['motions'])==set(c['actionIds'])
+          assert all(v['channels']>=4 for v in r['motions'].values())
+          reg=json.loads(Path('dev2/objects/registry.json').read_text())['items']
+          for item in reg:
+              if item['id'].startswith('ERD_SURFACE_') or item['id']=='DEV2_SURFACE_CLIFF_SLOPE_V1':
+                  assert all((Path('dev2/objects')/item['pbrMaps'][k]).stat().st_size>0 for k in ('baseColor','normal','roughness'))
+          PY
           test -s dev2/characters/commander-female.glb
           grep -q "x.categoryId==='map_tile'" dev2/objects/registry.html
           grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
@@ -181,7 +198,7 @@ jobs:
           import os, time, urllib.request
           from pathlib import Path
           root = 'https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
-          paths = ['erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
+          paths = ['erindor-walk-prototype.html','ui/walk-coordinates.mjs','action-management.html','animation-master.html','characters/commander-female.glb','characters/commander-motion-report.json','ui/terrain-layer-runtime.mjs','ui/terrain-capsule-physics.mjs','ui/water-vitals.mjs','ui/terrain-dive.mjs','objects/action-master.json','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
           unchanged = True
           for name in paths:
               try:
@@ -218,6 +235,8 @@ jobs:
             if [ -f /tmp/dev2-walk-server.log ]; then tail -n 60 /tmp/dev2-walk-server.log; fi
             exit 1
           fi
+
+          node dev2/tests/action-physics-browser-smoke.mjs
 
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
@@ -266,21 +285,14 @@ jobs:
           name: dev2-walk-browser-evidence
           path: /tmp/dev2-walk-browser-evidence/
           if-no-files-found: warn
-      - name: Publish existing animation master with commander GLB
+      - name: Preserve old inspection URL as redirect to existing action management
         run: |
           set -euo pipefail
-          test -s dev2/animation-master.html
-          test -s dev2/ui/animation-master-physics.mjs
-          test -s dev2/ui/animation-master-clip-builder.mjs
-          test -s dev2/objects/action-master.json
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('dev2/animation-master.html')
-          s=p.read_text().replace("../assets/game/characters/test/commander-female/master.glb","./characters/commander-female.glb")
-          p.write_text(s)
-          assert './characters/commander-female.glb' in s
-          assert Path('dev2/characters/commander-female.glb').stat().st_size>100000
-          PY
+          test -s dev2/action-management.html
+          test -s dev2/characters/commander-motion-report.json
+          grep -q 'action-management.html?profile=test' dev2/animation-master.html
+          mkdir -p dev2/inspection/animation-master
+          sed 's|\./action-management.html|../../action-management.html|g' dev2/animation-master.html > dev2/inspection/animation-master/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -306,7 +318,7 @@ jobs:
           from pathlib import Path
           import hashlib
           root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
-          paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
+          paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','action-management.html','animation-master.html','characters/commander-female.glb','characters/commander-motion-report.json','ui/terrain-layer-runtime.mjs','ui/terrain-capsule-physics.mjs','ui/water-vitals.mjs','ui/terrain-dive.mjs','objects/action-master.json','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
           expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
           from concurrent.futures import ThreadPoolExecutor
           def verify_one(entry):
