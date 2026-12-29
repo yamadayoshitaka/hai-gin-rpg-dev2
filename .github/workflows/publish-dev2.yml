@@ -1,5 +1,6 @@
 name: Publish DEV2
 # Integration source revision: 62d9e24f12195d05a2ce609db516f0e41b3351a1
+# Publish request: registered DEV2 terrain PBR 30 maps, 2026-12-30
 on:
   push:
     branches: [main]
