@@ -72,6 +72,9 @@ jobs:
           test -s dev2/control-action-bindings.html
           grep -q 'sr-commander-movement-test' dev2/control-action-bindings.html
           grep -q 'movementSettings.horizontalSign' dev2/erindor-walk-prototype.html
+          grep -q 'radarPointers' dev2/erindor-walk-prototype.html
+          grep -q 'restoreBehindCharacterOnMoveStart' dev2/erindor-walk-prototype.html
+          grep -q '"radiusM": 2400' dev2/ui/ui-master.json
           grep -q 'sr-commander-movement-schema' dev2/erindor-walk-prototype.html
           grep -q '"horizontalSign": 1' dev2/characters/commander-control-bindings.json
           grep -q 'avatarId' dev2/erindor-walk-prototype.html
