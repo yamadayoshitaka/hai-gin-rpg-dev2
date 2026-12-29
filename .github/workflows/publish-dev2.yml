@@ -32,6 +32,8 @@ jobs:
           set -euo pipefail
           test -s dev2/index.html
           test -s dev2/world-management.html
+          test -s dev2/erindor-walk-prototype.html
+          grep -q 'erindor-walk-prototype.html' dev2/world-management.html
           test -s dev2/erindor-800-sectors.json
           test -s dev2/objects/registry.html
           test -s dev2/objects/erindor-tile-catalog.json
