@@ -37,6 +37,8 @@ jobs:
           test -s dev2/objects/registry.json
           grep -q '地形ベース' dev2/objects/registry.html
           grep -q '近距離GLB' dev2/objects/registry.html
+          grep -q "model.src=path" dev2/objects/registry.html
+          if grep -q "近距離GLBを表示" dev2/objects/registry.html; then echo 'Old GLB button still present'; exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
           import re
