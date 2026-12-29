@@ -38,6 +38,12 @@ jobs:
           grep -q 'id="stick"' dev2/erindor-walk-prototype.html
           grep -q 'stickPointer' dev2/erindor-walk-prototype.html
           test -s dev2/objects/terrain-pbr-prototype.mjs
+          test -s dev2/ui/ui-master.json
+          test -s dev2/ui/ui-master.css
+          test -s dev2/ui/ui-master.mjs
+          test -s dev2/erindor-2d.html
+          grep -q 'id="radar"' dev2/erindor-walk-prototype.html
+          grep -q 'erindor-2d.html' dev2/world-management.html
           grep -q 'createTerrainMaps' dev2/erindor-walk-prototype.html
           grep -q 'pbrPrototype' dev2/objects/registry.html
           grep -q 'erindor-walk-prototype.html' dev2/world-management.html
