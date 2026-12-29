@@ -82,6 +82,9 @@ jobs:
           grep -q 'segments=12' dev2/erindor-walk-prototype.html
           grep -q 'terrainRendering' dev2/ui/ui-master.json
           grep -q 'cameraZoomStart' dev2/erindor-walk-prototype.html
+          ! grep -q 'id="near"' dev2/erindor-walk-prototype.html
+          ! grep -q 'id="far"' dev2/erindor-walk-prototype.html
+          ! grep -q 'return;{e.preventDefault()' dev2/erindor-walk-prototype.html
           ! grep -q 'id="radar-zoom-in"' dev2/erindor-walk-prototype.html
           grep -q 'rawHeights=grid.map' dev2/erindor-walk-prototype.html
           grep -q 'blendedTerrainMaterial' dev2/erindor-walk-prototype.html
