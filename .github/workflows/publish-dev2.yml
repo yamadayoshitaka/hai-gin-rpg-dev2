@@ -36,6 +36,8 @@ jobs:
           test -s dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
           grep -q 'terrainBuildError' dev2/erindor-walk-prototype.html
+          grep -q 'sr-radar-radius-v2' dev2/erindor-walk-prototype.html
+          grep -q 'colorNW=palette' dev2/erindor-walk-prototype.html
           test -s dev2/erindor-natural-base-placements.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s assets/game/characters/test/commander-female/master.glb
