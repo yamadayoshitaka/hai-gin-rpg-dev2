@@ -58,7 +58,7 @@ jobs:
           mkdir -p dev2/characters
           cp assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb
           test -s dev2/characters/commander-female.glb
-          grep -q "x.categoryId==='person'" dev2/objects/registry.html
+          grep -q "x.categoryId==='map_tile'" dev2/objects/registry.html
           grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
           test -s dev2/action-management.html
           grep -q 'GLTFLoader' dev2/action-management.html
@@ -115,10 +115,10 @@ jobs:
           grep -q 'renderTree(all,term)' dev2/objects/registry.html
           grep -q 'NATURE_REBUILD_FLOWERMEADOW_REVISION' dev2/objects/registry.html
           grep -q 'NATURE_REBUILD_GRASS_REVISION' dev2/objects/registry.html
-          grep -q '人物・モンスター' dev2/objects/registry.html
+          grep -q 'オブジェクト一覧' dev2/objects/registry.html
           grep -q 'isTextureOnly' dev2/objects/registry.html
           grep -q '近距離GLB' dev2/objects/registry.html
-          grep -q "model.src=path" dev2/objects/registry.html
+          grep -q "model.src='./'+path.slice" dev2/objects/registry.html
           if grep -q "近距離GLBを表示" dev2/objects/registry.html; then echo 'Old GLB button still present'; exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
