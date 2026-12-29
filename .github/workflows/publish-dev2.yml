@@ -50,7 +50,7 @@ jobs:
           ! grep -q 'const a=palette\[' dev2/erindor-walk-prototype.html
           grep -q 'terrainBuildError' dev2/erindor-walk-prototype.html
           grep -q 'sr-radar-radius-v2' dev2/erindor-walk-prototype.html
-          grep -Fq 'colorNW=palette[' dev2/erindor-walk-prototype.html
+          grep -Fq 'colorNW=surfaceColor(surfaceIds[' dev2/erindor-walk-prototype.html
           grep -Fq "geo.setAttribute('color'" dev2/erindor-walk-prototype.html
           test -s dev2/erindor-natural-base-placements.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
