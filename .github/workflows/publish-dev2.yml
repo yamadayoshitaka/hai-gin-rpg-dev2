@@ -34,8 +34,11 @@ jobs:
           test -s dev2/world-management.html
           test -s dev2/erindor-800-sectors.json
           test -s dev2/objects/registry.html
+          test -s dev2/objects/erindor-tile-catalog.json
           test -s dev2/objects/registry.json
           grep -q '地形ベース' dev2/objects/registry.html
+          grep -q 'loadTileCatalog' dev2/objects/registry.html
+          grep -q '区画単位' dev2/objects/registry.html
           grep -q 'japaneseNames' dev2/objects/registry.html
           grep -q 'renderTree(all,term)' dev2/objects/registry.html
           grep -q 'NATURE_REBUILD_FLOWERMEADOW_REVISION' dev2/objects/registry.html
@@ -56,6 +59,9 @@ jobs:
           sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
           assert len(sectors)==800 and len({s['id'] for s in sectors})==800
           assert Path('dev2/objects/registry.json').stat().st_size>0
+          catalog=json.loads(Path('dev2/objects/erindor-tile-catalog.json').read_text())
+          assert len(catalog['items'])==78
+          assert len({x['assetId'] for x in catalog['items']})==78
           print('Two-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
           PY
           printf '%s\n' "$(git rev-parse HEAD)" > dev2/source-revision.txt
