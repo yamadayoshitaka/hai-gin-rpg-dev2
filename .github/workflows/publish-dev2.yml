@@ -32,9 +32,9 @@ jobs:
             dev2
             assets/game/characters/test/commander-female/master.glb
           persist-credentials: false
-      - name: Validate new two-item DEV2 menu without retiring shared GLBs
+      - name: Validate DEV2 menu, registry and map payload without retiring shared GLBs
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           test -s dev2/index.html
           test -s dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
@@ -75,7 +75,7 @@ jobs:
           grep -q 'back-to-actions' dev2/action-management.html
           grep -q 'viewer-action-ui' dev2/action-management.html
           grep -q 'actionControl' dev2/ui/ui-master.json
-          grep -q 'buildObjectGraph' dev2/objects/registry.html
+          grep -Fq 'action-management.html?profile=test' dev2/objects/registry.html
           grep -q 'control-action-bindings.html' dev2/index.html
           test -s dev2/control-action-bindings.html
           grep -q 'retireLegacyMovementOverrides' dev2/control-action-bindings.html
@@ -101,7 +101,14 @@ jobs:
           grep -q 'erindor-2d.html' dev2/world-management.html
           grep -q 'openSector2D' dev2/world-management.html
           grep -q 'location.assign(sector2DURL(selected))' dev2/world-management.html
+          grep -q 'buildObjectGraph' dev2/objects/registry.html
           grep -q "x.assetType==='pbr_surface'" dev2/objects/registry.html
+          grep -q "fetchTimeout('./registry.json" dev2/objects/registry.html
+          grep -q 'const labels=' dev2/objects/registry.html
+          grep -q 'function render()' dev2/objects/registry.html
+          grep -q 'mapPreviewObjects' dev2/objects/registry.html
+          grep -q 'isPhotorealisticApproved' dev2/objects/registry.html
+          grep -Fq 'pbrPrototypes' dev2/objects/registry.html
           grep -q 'erindor-2d.html' dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
           test -s dev2/erindor-800-sectors.json
@@ -109,16 +116,18 @@ jobs:
           test -s dev2/objects/erindor-tile-catalog.json
           test -s dev2/objects/registry.json
           grep -q '地形ベース' dev2/objects/registry.html
-          grep -q "fetchTimeout('./registry.json" dev2/objects/registry.html
+          grep -Fq 'loadTileCatalog' dev2/objects/registry.html
           grep -q '区画単位' dev2/objects/registry.html
-          grep -q 'const labels=' dev2/objects/registry.html
-          grep -q 'function render()' dev2/objects/registry.html
-          grep -q 'mapPreviewObjects' dev2/objects/registry.html
-          grep -q 'isPhotorealisticApproved' dev2/objects/registry.html
+          grep -q 'japaneseNames' dev2/objects/registry.html
+          grep -Fq 'renderTree(rows,term=' dev2/objects/registry.html
+          grep -q 'NATURE_REBUILD_FLOWERMEADOW_REVISION' dev2/objects/registry.html
+          grep -q 'NATURE_REBUILD_GRASS_REVISION' dev2/objects/registry.html
           grep -q 'オブジェクト一覧' dev2/objects/registry.html
-          grep -q "x.assetType==='pbr_surface'" dev2/objects/registry.html
+          grep -Fq "x.assetType==='pbr_surface'" dev2/objects/registry.html
+          grep -Fq '制作定義・実体未照合' dev2/objects/registry.html
+          grep -Fq '中央登録外の保護GLB。2D配置不可' dev2/objects/registry.html
           grep -q '近距離GLB' dev2/objects/registry.html
-          grep -q "model.src='./'+path.slice" dev2/objects/registry.html
+          grep -Fq "model.src='./'+path.slice" dev2/objects/registry.html
           if grep -q "近距離GLBを表示" dev2/objects/registry.html; then echo 'Old GLB button still present'; exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
@@ -139,7 +148,28 @@ jobs:
           catalog=json.loads(Path('dev2/objects/erindor-tile-catalog.json').read_text())
           assert len(catalog['items'])==78
           assert len({x['assetId'] for x in catalog['items']})==78
-          print('Three-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
+          print('Six-item DEV2 menu and 800-sector catalogue validated; shared GLBs are preserved')
+          PY
+
+          # The integration rsync uses the isolated registry as source; verify its
+          # actual registered asset references and preserve the independent review GLBs.
+          node dev2/objects/verify-object-glbs.mjs
+          node --test dev2/objects/object-graph-ui.test.mjs dev2/objects/object-graph.test.mjs
+          for name in road-draft-editor.html road-natural-diagnostic.html ui/road-draft.mjs ui/terrain-height-sampler.mjs ui/road-glb-fit.mjs objects/map-tiles/road-guardrail-polyline.mjs; do
+            test -s "dev2/$name"
+          done
+          grep -Fq './road-draft-editor.html' dev2/erindor-2d.html
+          grep -Fq './road-natural-diagnostic.html' dev2/road-draft-editor.html
+          ! grep -Fq '../dev2-modules/' dev2/road-natural-diagnostic.html
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          names=['NATURE_REBUILD_ROAD_REVISION/near.glb','FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','NATURE_REBUILD_GRASS_REVISION/near.glb']
+          for name in names:
+              p=Path('dev2/objects/unified/engine/candidates')/name
+              with p.open('rb') as f: magic,version,size=struct.unpack('<4sII',f.read(12))
+              assert magic==b'glTF' and version==2 and size==p.stat().st_size, name
+              print('Verified actual review GLB',name,size)
           PY
           printf '%s\n' "$(git rev-parse HEAD)" > dev2/source-revision.txt
       # On scheduled runs with already-published identical walk files, avoid
@@ -151,7 +181,7 @@ jobs:
           import os, time, urllib.request
           from pathlib import Path
           root = 'https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
-          paths = ['erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html']
+          paths = ['erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
           unchanged = True
           for name in paths:
               try:
@@ -188,6 +218,47 @@ jobs:
             if [ -f /tmp/dev2-walk-server.log ]; then tail -n 60 /tmp/dev2-walk-server.log; fi
             exit 1
           fi
+
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {writeFile} from 'node:fs/promises';
+          const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+          const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+          const p=await browser.newPage({viewport:{width:393,height:852},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+          const report={checks:[],errors:[]};
+          p.on('pageerror',e=>report.errors.push(e.message));
+          const base='http://127.0.0.1:8765',out='/tmp/dev2-walk-browser-evidence/';
+          try{
+            await p.goto(base+'/objects/registry.html',{waitUntil:'domcontentloaded'});
+            await p.waitForFunction(()=>document.querySelector('#catalogStatus')?.textContent.includes('制作台帳78種類'),null,{timeout:60000});
+            await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('全登録対象'),null,{timeout:60000});
+            assert.equal(await p.locator('#catalogTree article').count(),78);
+            report.checks.push('actual registry and 78 definition catalogue');
+            await p.goto(base+'/erindor-2d.html',{waitUntil:'domcontentloaded'});
+            await p.locator('a[href="./road-draft-editor.html"]').click();
+            await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('編集中 0点'));
+            const canvas=p.locator('#map'),rect=await canvas.boundingBox();
+            assert.ok(rect);
+            await canvas.click({position:{x:rect.width*20.5/40,y:rect.height*10.5/20}});
+            await canvas.click({position:{x:rect.width*21.5/40,y:rect.height*10.5/20}});
+            await p.locator('#commit').click();
+            await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('保存済み下書き 1本'));
+            await p.screenshot({path:out+'road-draft-2d.png'});
+            report.checks.push('800-sector real editor local draft');
+            await p.locator('a[href="./road-natural-diagnostic.html"]').click();
+            await p.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('GLB読込成功'),null,{timeout:180000});
+            report.checks.push('real road/rail/tree GLB load');
+            await p.locator('#draft').click();
+            await p.waitForFunction(()=>document.querySelector('#status')?.textContent.startsWith('2D下書き 1道路 / GLB '),null,{timeout:180000});
+            const status=await p.locator('#status').textContent();
+            assert.ok(Number(status.match(/GLB (\d+)本/)?.[1])>0,status);
+            await p.screenshot({path:out+'road-draft-3d.png',timeout:60000});
+            report.checks.push(status);assert.deepEqual(report.errors,[]);
+            report.pass=true;
+          }catch(e){report.pass=false;report.failure=String(e.stack||e);try{await p.screenshot({path:out+'road-failure.png',timeout:15000})}catch{}throw e}
+          finally{await writeFile(out+'road-report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close()}
+          JS
       - name: Preserve real walk browser evidence
         if: always() && steps.walk-browser.outcome != 'skipped' && steps.walk-browser.outcome != ''
         uses: actions/upload-artifact@v4
@@ -220,7 +291,7 @@ jobs:
           from pathlib import Path
           import hashlib
           root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
-          paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html']
+          paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
           expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
           for i in range(18):
               try:
@@ -228,7 +299,7 @@ jobs:
                       req=urllib.request.Request(root+name+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
                       with urllib.request.urlopen(req,timeout=20) as r: actual=hashlib.sha256(r.read()).hexdigest()
                       if actual!=sha: raise ValueError(name+' public bytes stale')
-                  print('Public DEV2 walk payload verified by exact SHA256: '+str(expected))
+                  print('Public DEV2 map and walk payload verified by exact SHA256: '+str(expected))
                   break
               except Exception as e: print('Walk retry:',e)
               time.sleep(10)
