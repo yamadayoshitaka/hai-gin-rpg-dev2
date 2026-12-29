@@ -38,7 +38,10 @@ jobs:
           test -s dev2/index.html
           test -s dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
-          grep -q '操作再設計r25' dev2/erindor-walk-prototype.html
+          grep -q 'walk-coordinates.mjs' dev2/erindor-walk-prototype.html
+          test -s dev2/ui/walk-coordinates.mjs
+          test -s dev2/tests/walk-coordinates.test.mjs
+          node --test dev2/tests/walk-coordinates.test.mjs
           test -s dev2/objects/environment-master.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s dev2/environment-management.html
@@ -73,14 +76,15 @@ jobs:
           grep -q 'action-management.html?profile=test' dev2/objects/registry.html
           grep -q 'control-action-bindings.html' dev2/index.html
           test -s dev2/control-action-bindings.html
-          grep -q 'sr-commander-movement-test' dev2/control-action-bindings.html
+          grep -q 'retireLegacyMovementOverrides' dev2/control-action-bindings.html
+          grep -q 'sr-commander-movement-test' dev2/ui/walk-coordinates.mjs
           grep -q '"radiusM": 2400' dev2/ui/ui-master.json
           grep -q 'terrainRendering' dev2/ui/ui-master.json
           grep -q 'persistZoomLocally' dev2/ui/ui-master.json
           grep -q 'const patch=noise' dev2/objects/terrain-pbr-prototype.mjs
           grep -q 'const detail=noise' dev2/objects/terrain-pbr-prototype.mjs
-          grep -q '"modelForwardOffsetDeg": 180' dev2/characters/commander-control-bindings.json
-          grep -q '"horizontalSign": 1' dev2/characters/commander-control-bindings.json
+          grep -q '"localForwardHeadingDeg": 180' dev2/characters/character-master.json
+          grep -q '"schemaVersion": 4' dev2/characters/commander-control-bindings.json
           grep -q 'sr-commander-control-test' dev2/control-action-bindings.html
           grep -q 'sr-preview-sticky' dev2/action-management.html
           grep -q 'sticky_preview_with_scrollable_action_list' dev2/ui/ui-master.json
@@ -136,6 +140,54 @@ jobs:
           print('Three-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
           PY
           printf '%s\n' "$(git rev-parse HEAD)" > dev2/source-revision.txt
+      # On scheduled runs with already-published identical walk files, avoid
+      # repeating the expensive browser check. Changed payloads never skip it.
+      - name: Detect unchanged public walking payload
+        id: walk-public-delta
+        run: |
+          python3 - <<'PY2'
+          import os, time, urllib.request
+          from pathlib import Path
+          root = 'https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
+          paths = ['erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html']
+          unchanged = True
+          for name in paths:
+              try:
+                  req=urllib.request.Request(root+name+'?qa='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=12) as response: actual=response.read()
+                  if actual != (Path('dev2')/name).read_bytes(): unchanged=False; break
+              except Exception: unchanged=False; break
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              out.write('changed='+str(not unchanged).lower()+'\n')
+          PY2
+      - name: Real mobile-viewport 3D control regression before publishing
+        id: walk-browser
+        if: github.event_name != 'schedule' || steps.walk-public-delta.outputs.changed == 'true'
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          qa=/tmp/dev2-walk-playwright
+          if [ ! -f "$qa/node_modules/playwright/index.mjs" ]; then
+            npm install --prefix "$qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
+          fi
+          export PLAYWRIGHT_MODULE="$qa/node_modules/playwright/index.mjs"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then "$qa/node_modules/.bin/playwright" install --with-deps chromium; fi
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dev2 >/tmp/dev2-walk-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/erindor-walk-prototype.html -o /dev/null; then break; fi
+            sleep 1
+          done
+          node dev2/tests/walk-browser-smoke.mjs
+      - name: Preserve real walk browser evidence
+        if: always() && steps.walk-browser.outcome != 'skipped' && steps.walk-browser.outcome != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev2-walk-browser-evidence
+          path: /tmp/dev2-walk-browser-evidence/
+          if-no-files-found: warn
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -158,17 +210,20 @@ jobs:
               except Exception as e: print('Retry:',e)
               time.sleep(10)
           else: raise SystemExit('Public DEV2 menu not yet verified')
-          walk='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/erindor-walk-prototype.html'
+          from pathlib import Path
+          import hashlib
+          root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
+          paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html']
+          expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
           for i in range(18):
               try:
-                  req=urllib.request.Request(walk+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
-                  with urllib.request.urlopen(req,timeout=20) as r:
-                      page=r.read().decode('utf-8')
-                  if '操作再設計r25' in page and 'sr-radar-radius-v2' in page and 'colorNW=palette' in page:
-                      print('Public 3D walk source revision r2 verified')
-                      break
-                  print('Public walk page is stale; retrying')
+                  for name,sha in expected.items():
+                      req=urllib.request.Request(root+name+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
+                      with urllib.request.urlopen(req,timeout=20) as r: actual=hashlib.sha256(r.read()).hexdigest()
+                      if actual!=sha: raise ValueError(name+' public bytes stale')
+                  print('Public DEV2 walk payload verified by exact SHA256: '+str(expected))
+                  break
               except Exception as e: print('Walk retry:',e)
               time.sleep(10)
-          else: raise SystemExit('Public 3D walk page still stale')
+          else: raise SystemExit('Public walk payload is still stale')
           PY
