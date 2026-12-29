@@ -25,7 +25,9 @@ jobs:
         with:
           repository: yamadayoshitaka/hai-gin-rpg
           ref: dev2
-          sparse-checkout: dev2
+          sparse-checkout: |
+            dev2
+            assets/game/characters/test/commander-female/master.glb
           persist-credentials: false
       - name: Validate new two-item DEV2 menu without retiring shared GLBs
         run: |
@@ -38,6 +40,12 @@ jobs:
           grep -q 'id="stick"' dev2/erindor-walk-prototype.html
           grep -q 'stickPointer' dev2/erindor-walk-prototype.html
           test -s dev2/objects/terrain-pbr-prototype.mjs
+          test -s assets/game/characters/test/commander-female/master.glb
+          test -s dev2/characters/character-master.json
+          mkdir -p dev2/characters
+          cp assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb
+          test -s dev2/characters/commander-female.glb
+          grep -q 'GLTFLoader' dev2/erindor-walk-prototype.html
           test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
           test -s dev2/ui/ui-master.css
