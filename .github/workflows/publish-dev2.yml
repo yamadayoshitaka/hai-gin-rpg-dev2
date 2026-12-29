@@ -72,6 +72,8 @@ jobs:
           test -s dev2/control-action-bindings.html
           grep -q 'sr-commander-movement-test' dev2/control-action-bindings.html
           grep -q 'movementSettings.horizontalSign' dev2/erindor-walk-prototype.html
+          grep -q 'sr-commander-movement-schema' dev2/erindor-walk-prototype.html
+          grep -q '"horizontalSign": 1' dev2/characters/commander-control-bindings.json
           grep -q 'avatarId' dev2/erindor-walk-prototype.html
           grep -q 'sr-commander-control-test' dev2/control-action-bindings.html
           grep -q 'renderer.info.render.triangles' dev2/erindor-walk-prototype.html
