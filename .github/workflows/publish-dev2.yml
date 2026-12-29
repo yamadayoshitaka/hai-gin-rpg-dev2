@@ -32,6 +32,7 @@ jobs:
           set -euo pipefail
           test -s dev2/index.html
           test -s dev2/world-management.html
+          test -s dev2/erindor-800-sectors.json
           test -s dev2/objects/registry.html
           test -s dev2/objects/registry.json
           python3 - <<'PY'
@@ -40,7 +41,10 @@ jobs:
           html=Path('dev2/index.html').read_text()
           links=re.findall(r'<a\s+href="([^"]+)"',html)
           assert links==['./world-management.html','./objects/registry.html'],links
-          assert 'ERD-L-' in Path('dev2/world-management.html').read_text()
+          assert 'erindor-800-sectors.json' in Path('dev2/world-management.html').read_text()
+          import json
+          sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
+          assert len(sectors)==800 and len({s['id'] for s in sectors})==800
           assert Path('dev2/objects/registry.json').stat().st_size>0
           print('Two-item DEV2 menu validated; all existing GLBs and supporting assets remain in payload')
           PY
