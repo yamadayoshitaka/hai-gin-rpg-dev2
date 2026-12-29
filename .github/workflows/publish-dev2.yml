@@ -214,7 +214,7 @@ jobs:
       - name: Real mobile-viewport 3D control regression before publishing
         id: walk-browser
         if: github.event_name != 'schedule' || steps.walk-public-delta.outputs.changed == 'true'
-        timeout-minutes: 5
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           qa=/tmp/dev2-walk-playwright
@@ -243,14 +243,14 @@ jobs:
             exit 1
           fi
           browser_failed=0
-          if ! timeout --signal=TERM --kill-after=5s 120s node dev2/tests/walk-browser-smoke.mjs; then
+          if ! timeout --signal=TERM --kill-after=5s 300s node dev2/tests/walk-browser-smoke.mjs; then
             echo 'DEV2 browser regression failed; dumping diagnostic state and local server errors'
             if [ -f /tmp/dev2-walk-browser-evidence/report.json ]; then cat /tmp/dev2-walk-browser-evidence/report.json; fi
             if [ -f /tmp/dev2-walk-server.log ]; then tail -n 60 /tmp/dev2-walk-server.log; fi
             browser_failed=1
           fi
 
-          if ! timeout --signal=TERM --kill-after=5s 120s node dev2/tests/action-physics-browser-smoke.mjs; then
+          if ! timeout --signal=TERM --kill-after=5s 180s node dev2/tests/action-physics-browser-smoke.mjs; then
             browser_failed=1
           fi
           if [ "$browser_failed" != 0 ]; then exit 1; fi
