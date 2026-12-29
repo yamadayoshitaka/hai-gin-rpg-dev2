@@ -78,6 +78,7 @@ jobs:
           grep -q 'sr-commander-movement-schema' dev2/erindor-walk-prototype.html
           grep -q 'silver-reign-dev2-p245' dev2/erindor-walk-prototype.html
           grep -q 'headBone.add(face)' dev2/erindor-walk-prototype.html
+          grep -q 'commander.rotation.y=movementSettings.modelForwardOffsetDeg' dev2/erindor-walk-prototype.html
           grep -q '"modelForwardOffsetDeg": 180' dev2/characters/commander-control-bindings.json
           grep -q '"horizontalSign": 1' dev2/characters/commander-control-bindings.json
           grep -q 'avatarId' dev2/erindor-walk-prototype.html
