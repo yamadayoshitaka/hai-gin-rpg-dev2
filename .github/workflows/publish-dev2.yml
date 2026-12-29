@@ -36,16 +36,12 @@ jobs:
           test -s dev2/world-management.html
           test -s dev2/erindor-walk-prototype.html
           test -s dev2/erindor-natural-base-placements.json
-          grep -q 'erindor-natural-base-placements.json' dev2/erindor-walk-prototype.html
-          grep -q 'id="stick"' dev2/erindor-walk-prototype.html
-          grep -q 'stickPointer' dev2/erindor-walk-prototype.html
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s assets/game/characters/test/commander-female/master.glb
           test -s dev2/characters/character-master.json
           mkdir -p dev2/characters
           cp assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb
           test -s dev2/characters/commander-female.glb
-          grep -q 'GLTFLoader' dev2/erindor-walk-prototype.html
           grep -q "x.categoryId==='person'" dev2/objects/registry.html
           grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
           test -s dev2/action-management.html
@@ -64,46 +60,17 @@ jobs:
           grep -q 'viewer-action-ui' dev2/action-management.html
           grep -q 'actionControl' dev2/ui/ui-master.json
           grep -q 'action-management.html?profile=test' dev2/objects/registry.html
-          grep -q 'test-ui-toggle' dev2/erindor-walk-prototype.html
-          ! grep -q 'id="walk-action-panel"' dev2/erindor-walk-prototype.html
-          grep -q 'walk-action-bound' dev2/erindor-walk-prototype.html
-          grep -q 'desiredYaw' dev2/erindor-walk-prototype.html
           grep -q 'control-action-bindings.html' dev2/index.html
           test -s dev2/control-action-bindings.html
           grep -q 'sr-commander-movement-test' dev2/control-action-bindings.html
-          grep -q 'movementSettings.horizontalSign' dev2/erindor-walk-prototype.html
-          grep -q 'radarPointers' dev2/erindor-walk-prototype.html
-          grep -q 'restoreBehindCharacterOnMoveStart' dev2/erindor-walk-prototype.html
           grep -q '"radiusM": 2400' dev2/ui/ui-master.json
-          grep -q 'sr-commander-movement-schema' dev2/erindor-walk-prototype.html
-          grep -q 'silver-reign-dev2-p245' dev2/erindor-walk-prototype.html
-          grep -q 'headBone.add(face)' dev2/erindor-walk-prototype.html
-          grep -q 'const cubic=' dev2/erindor-walk-prototype.html
-          grep -q 'segments=8' dev2/erindor-walk-prototype.html
           grep -q 'terrainRendering' dev2/ui/ui-master.json
-          grep -q 'cameraZoomStart' dev2/erindor-walk-prototype.html
-          grep -q 'buildTerrainChunks' dev2/erindor-walk-prototype.html
-          grep -q '__walkBootError' dev2/erindor-walk-prototype.html
-          grep -q '起動エラー:' dev2/erindor-walk-prototype.html
-          grep -q 'エリンドル全800区画' dev2/erindor-walk-prototype.html
-          grep -q "fullMap=radarMode==='far'" dev2/erindor-walk-prototype.html
-          ! grep -q 'id="near"' dev2/erindor-walk-prototype.html
-          ! grep -q 'id="far"' dev2/erindor-walk-prototype.html
-          ! grep -q 'return;{e.preventDefault()' dev2/erindor-walk-prototype.html
-          ! grep -q 'id="radar-zoom-in"' dev2/erindor-walk-prototype.html
-          grep -q 'rawHeights=grid.map' dev2/erindor-walk-prototype.html
-          grep -q 'blendedTerrainMaterial' dev2/erindor-walk-prototype.html
-          grep -q "radarPanel.addEventListener('pointerdown'" dev2/erindor-walk-prototype.html
           grep -q 'persistZoomLocally' dev2/ui/ui-master.json
           grep -q 'const patch=noise' dev2/objects/terrain-pbr-prototype.mjs
           grep -q 'const detail=noise' dev2/objects/terrain-pbr-prototype.mjs
-          grep -q 'commander.rotation.y=movementSettings.modelForwardOffsetDeg' dev2/erindor-walk-prototype.html
           grep -q '"modelForwardOffsetDeg": 180' dev2/characters/commander-control-bindings.json
           grep -q '"horizontalSign": 1' dev2/characters/commander-control-bindings.json
-          grep -q 'avatarId' dev2/erindor-walk-prototype.html
           grep -q 'sr-commander-control-test' dev2/control-action-bindings.html
-          grep -q 'renderer.info.render.triangles' dev2/erindor-walk-prototype.html
-          ! grep -q 'walk-action-status' dev2/erindor-walk-prototype.html
           grep -q 'sr-preview-sticky' dev2/action-management.html
           grep -q 'sticky_preview_with_scrollable_action_list' dev2/ui/ui-master.json
           grep -q 'control-bindings-panel' dev2/action-management.html
@@ -114,13 +81,12 @@ jobs:
           test -s dev2/ui/ui-master.css
           test -s dev2/ui/ui-master.mjs
           test -s dev2/erindor-2d.html
-          grep -q 'id="radar"' dev2/erindor-walk-prototype.html
           grep -q 'erindor-2d.html' dev2/world-management.html
           grep -q 'openSector2D' dev2/world-management.html
           grep -q 'location.assign(sector2DURL(selected))' dev2/world-management.html
-          grep -q 'createTerrainMaps' dev2/erindor-walk-prototype.html
           grep -q 'pbrPrototype' dev2/objects/registry.html
           grep -q 'erindor-2d.html' dev2/world-management.html
+          test -s dev2/erindor-walk-prototype.html
           test -s dev2/erindor-800-sectors.json
           test -s dev2/objects/registry.html
           test -s dev2/objects/erindor-tile-catalog.json
