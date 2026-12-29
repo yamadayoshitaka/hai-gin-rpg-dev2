@@ -64,6 +64,10 @@ jobs:
           grep -q 'viewer-action-ui' dev2/action-management.html
           grep -q 'actionControl' dev2/ui/ui-master.json
           grep -q 'action-management.html?profile=test' dev2/objects/registry.html
+          grep -q 'test-ui-toggle' dev2/erindor-walk-prototype.html
+          grep -q 'walk-action-panel' dev2/erindor-walk-prototype.html
+          grep -q 'control-bindings-panel' dev2/action-management.html
+          test -s dev2/characters/commander-control-bindings.json
           grep -q 'pending_exact_P245_GLB_binary' dev2/characters/character-master.json
           test -s dev2/ui/ui-master.html
           test -s dev2/ui/ui-master.json
