@@ -86,7 +86,7 @@ jobs:
           import re
           html=Path('dev2/index.html').read_text()
           links=re.findall(r'<a\s+href="([^"]+)"',html)
-          assert links==['./world-management.html','./objects/registry.html','./ui/ui-master.html','./action-management.html'],links
+          assert links==['./world-management.html','./objects/registry.html','./ui/ui-master.html','./action-management.html','https://yamadayoshitaka.github.io/hai-gin-rpg/face-regression-viewer.html'],links
           assert 'erindor-800-sectors.json' in Path('dev2/world-management.html').read_text()
           import json
           sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
