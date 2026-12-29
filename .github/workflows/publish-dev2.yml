@@ -82,6 +82,8 @@ jobs:
           grep -q 'segments=12' dev2/erindor-walk-prototype.html
           grep -q 'terrainRendering' dev2/ui/ui-master.json
           grep -q 'cameraZoomStart' dev2/erindor-walk-prototype.html
+          grep -q 'buildTerrainChunks' dev2/erindor-walk-prototype.html
+          grep -q '起動エラー:' dev2/erindor-walk-prototype.html
           grep -q 'エリンドル全800区画' dev2/erindor-walk-prototype.html
           grep -q "fullMap=radarMode==='far'" dev2/erindor-walk-prototype.html
           ! grep -q 'id="near"' dev2/erindor-walk-prototype.html
