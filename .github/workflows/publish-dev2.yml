@@ -265,6 +265,22 @@ jobs:
           name: dev2-walk-browser-evidence
           path: /tmp/dev2-walk-browser-evidence/
           if-no-files-found: warn
+      - name: Include isolated animation inspection in normal DEV2 Pages artifact
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/yamadayoshitaka/hai-gin-rpg-dev2.git /tmp/dev2-inspection-source
+          git -C /tmp/dev2-inspection-source sparse-checkout set inspection/animation-master
+          mkdir -p dev2/inspection
+          cp -a /tmp/dev2-inspection-source/inspection/animation-master dev2/inspection/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dev2/inspection/animation-master/index.html')
+          s=p.read_text()
+          s=s.replace('https://raw.githubusercontent.com/yamadayoshitaka/hai-gin-rpg/dev2-objects/assets/game/characters/test/commander-female/master.glb','../../characters/commander-female.glb')
+          p.write_text(s)
+          assert Path('dev2/characters/commander-female.glb').stat().st_size>100000
+          assert Path('dev2/inspection/animation-master/ui/animation-master-clip-builder.mjs').exists()
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
