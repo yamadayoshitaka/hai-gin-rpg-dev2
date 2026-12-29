@@ -59,6 +59,7 @@ jobs:
           grep -q 'id="radar"' dev2/erindor-walk-prototype.html
           grep -q 'erindor-2d.html' dev2/world-management.html
           grep -q 'openSector2D' dev2/world-management.html
+          grep -q 'location.assign(sector2DURL(selected))' dev2/world-management.html
           grep -q 'createTerrainMaps' dev2/erindor-walk-prototype.html
           grep -q 'pbrPrototype' dev2/objects/registry.html
           grep -q 'erindor-2d.html' dev2/world-management.html
