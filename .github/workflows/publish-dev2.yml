@@ -83,6 +83,7 @@ jobs:
           grep -q 'terrainRendering' dev2/ui/ui-master.json
           grep -q 'radar-zoom-in' dev2/erindor-walk-prototype.html
           grep -q 'rawHeights=grid.map' dev2/erindor-walk-prototype.html
+          grep -q 'blendedTerrainMaterial' dev2/erindor-walk-prototype.html
           grep -q "radarPanel.addEventListener('pointerdown'" dev2/erindor-walk-prototype.html
           grep -q 'persistZoomLocally' dev2/ui/ui-master.json
           grep -q 'const patch=noise' dev2/objects/terrain-pbr-prototype.mjs
