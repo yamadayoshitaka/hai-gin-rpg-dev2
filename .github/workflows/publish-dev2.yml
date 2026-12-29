@@ -4,6 +4,7 @@ name: Publish DEV2
 # Retry after mobile screenshot GPU readback regression fix 2b4f2df8
 # Retry with reduced software QA framebuffer 0b139c5e
 # Publish terrain PBR low-resolution GPU budget and tree radius 6440f523
+# Publish base-runtime texture uniformity and vegetation visibility 76021567
 on:
   push:
     branches: [main]
