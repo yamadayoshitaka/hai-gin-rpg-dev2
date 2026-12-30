@@ -352,7 +352,8 @@ jobs:
               req=urllib.request.Request(root+name+'?verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
               with urllib.request.urlopen(req,timeout=12) as r: actual=hashlib.sha256(r.read()).hexdigest()
               if actual!=sha: raise ValueError(name+' public bytes stale')
-          for i in range(12):
+          # Pages CDN propagation can lag a successful deploy; allow a bounded 3-minute consistency window.
+          for i in range(36):
               try:
                   with ThreadPoolExecutor(max_workers=8) as pool: list(pool.map(verify_one,expected.items()))
                   print('Public DEV2 map and walk payload verified by exact SHA256: '+str(expected))
