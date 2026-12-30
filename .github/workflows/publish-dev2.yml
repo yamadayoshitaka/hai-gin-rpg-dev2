@@ -1,4 +1,5 @@
 name: Publish DEV2
+# DEV2 source integration repair: restore motion master and layer3 save transaction 2026-12-30
 # Integration source revision: 62d9e24f12195d05a2ce609db516f0e41b3351a1
 # Publish request: registered DEV2 terrain PBR 30 maps, 2026-12-30
 # Retry after mobile screenshot GPU readback regression fix 2b4f2df8
