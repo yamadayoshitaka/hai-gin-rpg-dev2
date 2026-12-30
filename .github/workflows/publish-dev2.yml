@@ -1,4 +1,5 @@
 name: Publish DEV2
+# Expand road network to 105 links and 86 provisional junctions 2026-12-30
 # Repair fall syntax and publish visible forest roads 2026-12-30
 # Stage-road spawn and forest-road registration 2026-12-30
 # Fall damage camera down pose and foliage regression 2026-12-30
