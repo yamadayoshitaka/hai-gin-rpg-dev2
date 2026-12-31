@@ -211,7 +211,7 @@ jobs:
           import re
           html=Path('dev2/index.html').read_text()
           links=re.findall(r'<a\s+href="([^"]+)"',html)
-          assert links==['./erindor-walk-prototype.html','./world-management.html','./objects/registry.html','./ui/ui-master.html','./control-action-bindings.html','./action-management.html','./environment-management.html'],links
+          assert links==['./erindor-walk-prototype.html','./world-management.html','./objects/registry.html','./ui/ui-master.html','./control-action-bindings.html','./action-management.html','./environment-management.html','./character-model-creator.html'],links
           assert 'erindor-800-sectors.json' in Path('dev2/world-management.html').read_text()
           import json
           sectors=json.loads(Path('dev2/erindor-800-sectors.json').read_text())['sectors']
@@ -225,7 +225,7 @@ jobs:
           catalog=json.loads(Path('dev2/objects/erindor-tile-catalog.json').read_text())
           assert len(catalog['items'])==78
           assert len({x['assetId'] for x in catalog['items']})==78
-          print('Six-item DEV2 menu and 800-sector catalogue validated; shared GLBs are preserved')
+          print('Unified eight-entry DEV2 menu including mannequin and 800-sector catalogue validated; shared GLBs are preserved')
           PY
 
           # The integration rsync uses the isolated registry as source; verify its
