@@ -139,6 +139,8 @@ jobs:
           grep -q 'ERD_COMMANDER_FEMALE_001' dev2/characters/character-master.json
           test -s dev2/action-management.html
           grep -q 'GLTFLoader' dev2/action-management.html
+          # The real physics clips live in the generated registered inspection GLB.
+          grep -Fq 'temporaryMotionInspection?.generatedModel' dev2/action-management.html
           grep -q 'action-master.json' dev2/action-management.html
           grep -q 'P245顔回帰モデル' dev2/action-management.html
           grep -q 'silver-reign-dev2-p245' dev2/action-management.html
