@@ -230,6 +230,8 @@ jobs:
 
           # The integration rsync uses the isolated registry as source; verify its
           # actual registered asset references and preserve the independent review GLBs.
+          # GLB-only models and GLB-free registered texture forests have distinct fail-closed checks.
+          grep -Fq "x.assetType==='procedural_foliage_cluster'" dev2/objects/verify-object-glbs.mjs
           node dev2/objects/verify-object-glbs.mjs
           node --test dev2/objects/object-graph-ui.test.mjs dev2/objects/object-graph.test.mjs
           for name in road-draft-editor.html road-natural-diagnostic.html ui/road-draft.mjs ui/terrain-height-sampler.mjs ui/road-glb-fit.mjs objects/map-tiles/road-guardrail-polyline.mjs; do
