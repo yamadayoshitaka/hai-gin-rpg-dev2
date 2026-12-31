@@ -92,6 +92,10 @@ jobs:
               print('Published BGM asset verified:',track_id,path)
           PY
           test -s dev2/erindor-walk-prototype.html
+          test -s dev2/ui/road-vegetation-clearance.mjs
+          grep -Fq 'createRoadVegetationClearance' dev2/erindor-walk-prototype.html
+          grep -Fq 'roadClearance.isExcluded(px,pz)' dev2/erindor-walk-prototype.html
+          grep -Fq 'const proceduralFoliageVisuals=new Map()' dev2/erindor-walk-prototype.html
           grep -q 'walk-coordinates.mjs' dev2/erindor-walk-prototype.html
           test -s dev2/ui/walk-coordinates.mjs
           test -s dev2/tests/walk-coordinates.test.mjs
@@ -360,7 +364,7 @@ jobs:
           import hashlib
           root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
           paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','action-management.html','animation-master.html','characters/commander-female.glb','characters/commander-motion-report.json','ui/terrain-layer-runtime.mjs','ui/terrain-capsule-physics.mjs','ui/water-vitals.mjs','ui/terrain-dive.mjs','objects/action-master.json','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
-          paths+=['character-model-creator.html','character-model-creator.mjs','character-model-preview.html','model-creator-api.mjs','assets/game/characters/test/commander-female/master.glb']
+          paths+=['ui/road-vegetation-clearance.mjs','character-model-creator.html','character-model-creator.mjs','character-model-preview.html','model-creator-api.mjs','assets/game/characters/test/commander-female/master.glb']
           paths+=['objects/bgm-master.json','assets/audio/battle/forest.ogg','assets/audio/battle/coast.ogg','assets/audio/battle/snow.mp3']
           expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
           from concurrent.futures import ThreadPoolExecutor
