@@ -66,6 +66,13 @@ jobs:
           set -euxo pipefail
           test -s dev2/index.html
           test -s dev2/world-management.html
+          # Unified menu is the sole entry for map, 3D, objects and mannequin creation.
+          for file in character-model-creator.html character-model-creator.mjs character-model-preview.html model-creator-api.mjs; do
+            test -s "dev2/$file"
+          done
+          grep -Fq 'href="./character-model-creator.html"' dev2/index.html
+          grep -Fq 'href="./world-management.html"' dev2/index.html
+          grep -Fq 'href="./erindor-walk-prototype.html"' dev2/index.html
           mkdir -p dev2/assets/audio
           cp -a assets/audio/battle dev2/assets/audio/
           # BGM paths are resolved relative to the DEV2 walking document.
@@ -104,6 +111,11 @@ jobs:
           test -s dev2/erindor-natural-base-placements.json
           test -s dev2/objects/terrain-pbr-prototype.mjs
           test -s assets/game/characters/test/commander-female/master.glb
+          # The HTTP root for both browser smoke and Pages is dev2/, not the checkout root.
+          # Keep the original registered actor GLB reachable at the runtime URL.
+          mkdir -p dev2/assets/game/characters/test/commander-female
+          cp assets/game/characters/test/commander-female/master.glb dev2/assets/game/characters/test/commander-female/master.glb
+          cmp assets/game/characters/test/commander-female/master.glb dev2/assets/game/characters/test/commander-female/master.glb
           test -s dev2/characters/character-master.json
           mkdir -p dev2/characters
           python3 dev2/objects/unified/engine/bind_commander_physics_clips.py assets/game/characters/test/commander-female/master.glb dev2/characters/commander-female.glb --report dev2/characters/commander-motion-report.json
@@ -334,7 +346,7 @@ jobs:
               try:
                   with urllib.request.urlopen(url+'?verify='+str(time.time_ns()),timeout=20) as r:
                       text=r.read().decode('utf-8')
-                  if './world-management.html' in text and './objects/registry.html' in text and '建造物管理' not in text:
+                  if './world-management.html' in text and './objects/registry.html' in text and './character-model-creator.html' in text and './erindor-walk-prototype.html' in text and '建造物管理' not in text:
                       print('DEV2 menu published and verified')
                       break
               except Exception as e: print('Retry:',e)
@@ -344,6 +356,7 @@ jobs:
           import hashlib
           root='https://yamadayoshitaka.github.io/hai-gin-rpg-dev2/'
           paths=['source-revision.txt','erindor-walk-prototype.html','ui/walk-coordinates.mjs','action-management.html','animation-master.html','characters/commander-female.glb','characters/commander-motion-report.json','ui/terrain-layer-runtime.mjs','ui/terrain-capsule-physics.mjs','ui/water-vitals.mjs','ui/terrain-dive.mjs','objects/action-master.json','characters/character-master.json','characters/commander-control-bindings.json','ui/ui-master.json','erindor-2d.html','world-management.html','control-action-bindings.html','objects/registry.html','objects/erindor-tile-catalog.json','road-draft-editor.html','road-natural-diagnostic.html','ui/road-draft.mjs','ui/terrain-height-sampler.mjs','ui/road-glb-fit.mjs','objects/map-tiles/road-guardrail-polyline.mjs','objects/unified/engine/candidates/NATURE_REBUILD_ROAD_REVISION/near.glb','objects/unified/engine/candidates/FIELD_GUARDRAIL_HEWN_MODULAR_V2/near.glb','objects/unified/engine/candidates/NATURE_TREE_VOLUMETRIC_BROADLEAF_CANDIDATE/candidate.glb','objects/unified/engine/candidates/NATURE_REBUILD_FLOWERMEADOW_REVISION/near.glb','objects/unified/engine/candidates/NATURE_REBUILD_GRASS_REVISION/near.glb']
+          paths+=['character-model-creator.html','character-model-creator.mjs','character-model-preview.html','model-creator-api.mjs','assets/game/characters/test/commander-female/master.glb']
           paths+=['objects/bgm-master.json','assets/audio/battle/forest.ogg','assets/audio/battle/coast.ogg','assets/audio/battle/snow.mp3']
           expected={name:hashlib.sha256((Path('dev2')/name).read_bytes()).hexdigest() for name in paths}
           from concurrent.futures import ThreadPoolExecutor
